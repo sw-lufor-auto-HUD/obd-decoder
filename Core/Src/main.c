@@ -14,6 +14,7 @@ void SystemClock_Config(void);
 volatile uint16_t engine_rpm = 0;
 
 void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
+void CAN_Send_RPM_Request(void);
 int main(void)
 {
 
@@ -39,6 +40,8 @@ int main(void)
     snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
     HAL_Delay(1000); // Delay for 1 second
+
+    CAN_Send_RPM_Request();
   }
 }
 
@@ -98,3 +101,47 @@ void assert_failed(uint8_t *file, uint32_t line)
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
+
+void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+  CAN_RxHeaderTypeDef rx_header;
+  uint8_t rx_data[8];
+
+  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_data) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  CAN_Rx_Handler(&rx_header, rx_data);
+}
+
+void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data)
+{
+  if ((rx_header->StdId & 0xFF8) == 0x7E8)  // OBD-II response ID range (0x7E8 to 0x7EF)
+  {
+    if (rx_data[1] == 0x0C)  // Check if the response is for the RPM PID request
+    {
+      uint16_t rpm = (rx_data[2] << 8) | rx_data[3];
+      engine_rpm = rpm / 4;  // Convert to RPM
+    }
+  }
+}
+
+void CAN_Send_RPM_Request(void)
+{
+  CAN_TxHeaderTypeDef tx_header;
+  uint8_t tx_data[8] = {0x02, 0x01, 0x0C, 0x00, 0x00, 0x00, 0x00, 0x00};
+  uint32_t tx_mailbox;
+
+  tx_header.StdId = 0x7DF;  // Standard OBD-II request ID
+  tx_header.ExtId = 0x00;
+  tx_header.RTR = CAN_RTR_DATA;
+  tx_header.IDE = CAN_ID_STD;
+  tx_header.DLC = 8;
+  tx_header.TransmitGlobalTime = DISABLE;
+
+  if (HAL_CAN_AddTxMessage(&hcan, &tx_header, tx_data, &tx_mailbox) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
