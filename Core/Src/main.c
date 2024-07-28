@@ -19,6 +19,21 @@ void SystemClock_Config(void);
 #define CAN_RELATIVE_ACCES_PEDAL_POS_ID 0x5A
 #define CAN_ENGINE_OIL_TEMP_ID 0x5C
 
+/*
+high frequency query(7Hz)
+ENGINE_RPM
+VEHICLE_SPEED
+THROTTLE_POS
+RELATIVE_ACCES_PEDAL_POS
+middle frequency query(1Hz)
+FUEL_PRESSURE
+ENTER_AIR_TEMP
+low frequency query(0.2Hz)
+COOLANT_TEMP
+FUEL_LEVEL
+ENGINE_OIL_TEMP
+*/
+
 volatile uint16_t engine_rpm = 0;
 
 void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
