@@ -9,7 +9,15 @@
 #include <stdio.h>
 
 void SystemClock_Config(void);
+#define CAN_COOLANT_TEMP_ID 0x05
+#define CAN_FUEL_PRESSURE_ID 0x0A
 #define CAN_ENGINE_RPM_ID 0x0C
+#define CAN_VEHICLE_SPEED_ID 0x0D
+#define CAN_ENTER_AIR_TEMP_ID 0x0F
+#define CAN_THROTTLE_POS_ID 0x11
+#define CAN_FUEL_LEVEL_ID 0x2F
+#define CAN_RELATIVE_ACCES_PEDAL_POS_ID 0x5A
+#define CAN_ENGINE_OIL_TEMP_ID 0x5C
 
 volatile uint16_t engine_rpm = 0;
 
@@ -117,12 +125,12 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
 void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data)
 {
-  if ((rx_header->StdId & 0xFF8) == 0x7E8)  // OBD-II response ID range (0x7E8 to 0x7EF)
+  if ((rx_header->StdId & 0xFF8) == 0x7E8) // OBD-II response ID range (0x7E8 to 0x7EF)
   {
-    if (rx_data[1] == 0x0C)  // Check if the response is for the RPM PID request
+    if (rx_data[1] == 0x0C) // Check if the response is for the RPM PID request
     {
       uint16_t rpm = (rx_data[2] << 8) | rx_data[3];
-      engine_rpm = rpm / 4;  // Convert to RPM
+      engine_rpm = rpm / 4; // Convert to RPM
     }
   }
 }
@@ -133,7 +141,7 @@ void CAN_Send_RPM_Request(void)
   uint8_t tx_data[8] = {0x02, 0x01, 0x0C, 0x00, 0x00, 0x00, 0x00, 0x00};
   uint32_t tx_mailbox;
 
-  tx_header.StdId = 0x7DF;  // Standard OBD-II request ID
+  tx_header.StdId = 0x7DF; // Standard OBD-II request ID
   tx_header.ExtId = 0x00;
   tx_header.RTR = CAN_RTR_DATA;
   tx_header.IDE = CAN_ID_STD;
