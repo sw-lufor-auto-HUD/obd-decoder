@@ -35,6 +35,14 @@ ENGINE_OIL_TEMP
 */
 
 volatile uint16_t engine_rpm = 0;
+volatile uint8_t vehicle_speed = 0;
+volatile uint8_t throttle_pos = 0;
+volatile uint8_t relative_accel_pedal_pos = 0;
+volatile uint8_t fuel_pressure = 0;
+volatile uint8_t enter_air_temp = 0;
+volatile uint8_t coolant_temp = 0;
+volatile uint8_t fuel_level = 0;
+volatile uint8_t engine_oil_temp = 0;
 
 void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
 void CAN_Send_RPM_Request(void);
@@ -65,6 +73,8 @@ int main(void)
     HAL_Delay(1000); // Delay for 1 second
 
     CAN_Send_RPM_Request();
+
+    
   }
 }
 
