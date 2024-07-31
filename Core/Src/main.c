@@ -17,7 +17,6 @@ void SystemClock_Config(void);
 #define CAN_FUEL_LEVEL_ID 0x2F
 #define CAN_RELATIVE_ACCES_PEDAL_POS_ID 0x5A
 #define CAN_ENGINE_OIL_TEMP_ID 0x5C
-
 /*
 high frequency query(7Hz)
 ENGINE_RPM
@@ -42,10 +41,13 @@ volatile uint8_t enter_air_temp = 0;
 volatile uint8_t coolant_temp = 0;
 volatile uint8_t fuel_level = 0;
 volatile uint8_t engine_oil_temp = 0;
+volatile uint8_t hm10_configured = 0;
 
 void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
 void CAN_Send_Request(uint8_t pid);
 void TIM2_IRQHandler(void);
+void HM10_Configure(void);
+uint8_t HM10_Check_Configuration(void);
 
 int main(void)
 {
@@ -66,21 +68,26 @@ int main(void)
   snprintf(msg, sizeof(msg), "Entering main loop.\r\n");
   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
 
+  if (!HM10_Check_Configuration())
+  {
+    HM10_Configure();
+  }
+  else
+  {
+    hm10_configured = 1;
+  }
+
+  while (!hm10_configured)
+  {
+    HAL_Delay(1000);
+    if (HM10_Check_Configuration())
+    {
+      hm10_configured = 1;
+    }
+  }
+
   HAL_TIM_Base_Start_IT(&htim2); // Start TIM2 with interrupt
 
-  char atCommands[][20] = {
-      "AT\r\n",
-      "AT+ROLE0\r\n",       // 设置为从机模式
-      "AT+NAMEF103_BT\r\n", // 设置蓝牙名称
-      "AT+BAUD4\r\n",       // 设置波特率9600
-      "AT+RESET\r\n"        // 重启模块
-  };
-
-  for (int i = 0; i < 5; i++)
-  {
-    HAL_UART_Transmit(&huart2, (uint8_t *)atCommands[i], strlen(atCommands[i]), HAL_MAX_DELAY);
-    HAL_Delay(1000); // 等待指令执行
-  }
   while (1)
   {
     snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
@@ -261,4 +268,37 @@ void TIM2_IRQHandler(void)
     CAN_Send_Request(CAN_FUEL_LEVEL_ID);
     CAN_Send_Request(CAN_ENGINE_OIL_TEMP_ID);
   }
+}
+
+void HM10_Configure(void)
+{
+  char *atCommands[] = {
+      "AT\r\n",
+      "AT+ROLE0\r\n",
+      "AT+NAMEF103_BT\r\n",
+      "AT+BAUD4\r\n",
+      "AT+RESET\r\n"};
+
+  for (int i = 0; i < 5; i++)
+  {
+    HAL_UART_Transmit(&huart2, (uint8_t *)atCommands[i], strlen(atCommands[i]), HAL_MAX_DELAY);
+    HAL_Delay(1000);
+  }
+
+  hm10_configured = 1;
+}
+
+uint8_t HM10_Check_Configuration(void)
+{
+  char response[100];
+  char checkCommand[] = "AT+NAME?\r\n";
+  HAL_UART_Transmit(&huart2, (uint8_t *)checkCommand, strlen(checkCommand), HAL_MAX_DELAY);
+  HAL_UART_Receive(&huart2, (uint8_t *)response, sizeof(response), HAL_MAX_DELAY);
+
+  if (strstr(response, "F103_BT") != NULL)
+  {
+    return 1;
+  }
+
+  return 0;
 }
