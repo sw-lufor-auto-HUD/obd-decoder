@@ -45,7 +45,6 @@ volatile uint8_t hm10_configured = 0;
 
 void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
 void CAN_Send_Request(uint8_t pid);
-void TIM2_IRQHandler(void);
 void HM10_Configure(void);
 uint8_t HM10_Check_Configuration(void);
 
