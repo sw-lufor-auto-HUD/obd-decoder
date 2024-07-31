@@ -1,4 +1,3 @@
-
 #include "main.h"
 #include "can.h"
 #include "tim.h"
@@ -45,10 +44,11 @@ volatile uint8_t fuel_level = 0;
 volatile uint8_t engine_oil_temp = 0;
 
 void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
-void CAN_Send_RPM_Request(void);
+void CAN_Send_Request(uint8_t pid);
+void TIM2_IRQHandler(void);
+
 int main(void)
 {
-
   HAL_Init();
 
   char msg[100];
@@ -66,15 +66,13 @@ int main(void)
   snprintf(msg, sizeof(msg), "Entering main loop.\r\n");
   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
 
+  HAL_TIM_Base_Start_IT(&htim2); // Start TIM2 with interrupt
+
   while (1)
   {
     snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
     HAL_Delay(1000); // Delay for 1 second
-
-    CAN_Send_RPM_Request();
-
-    
   }
 }
 
@@ -108,7 +106,6 @@ void SystemClock_Config(void)
 
 void Error_Handler(void)
 {
-
   __disable_irq();
   char msg[] = "Error occurred!\r\n";
   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
@@ -152,18 +149,45 @@ void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data)
 {
   if ((rx_header->StdId & 0xFF8) == 0x7E8) // OBD-II response ID range (0x7E8 to 0x7EF)
   {
-    if (rx_data[1] == 0x0C) // Check if the response is for the RPM PID request
+    switch (rx_data[1])
     {
-      uint16_t rpm = (rx_data[2] << 8) | rx_data[3];
-      engine_rpm = rpm / 4; // Convert to RPM
+    case CAN_ENGINE_RPM_ID:
+      engine_rpm = ((rx_data[2] << 8) | rx_data[3]) / 4;
+      break;
+    case CAN_VEHICLE_SPEED_ID:
+      vehicle_speed = rx_data[2];
+      break;
+    case CAN_THROTTLE_POS_ID:
+      throttle_pos = rx_data[2];
+      break;
+    case CAN_RELATIVE_ACCES_PEDAL_POS_ID:
+      relative_accel_pedal_pos = rx_data[2];
+      break;
+    case CAN_FUEL_PRESSURE_ID:
+      fuel_pressure = rx_data[2];
+      break;
+    case CAN_ENTER_AIR_TEMP_ID:
+      enter_air_temp = rx_data[2];
+      break;
+    case CAN_COOLANT_TEMP_ID:
+      coolant_temp = rx_data[2];
+      break;
+    case CAN_FUEL_LEVEL_ID:
+      fuel_level = rx_data[2];
+      break;
+    case CAN_ENGINE_OIL_TEMP_ID:
+      engine_oil_temp = rx_data[2];
+      break;
+    default:
+      break;
     }
   }
 }
 
-void CAN_Send_RPM_Request(void)
+void CAN_Send_Request(uint8_t pid)
 {
   CAN_TxHeaderTypeDef tx_header;
-  uint8_t tx_data[8] = {0x02, 0x01, 0x0C, 0x00, 0x00, 0x00, 0x00, 0x00};
+  uint8_t tx_data[8] = {0x02, 0x01, pid, 0x00, 0x00, 0x00, 0x00, 0x00};
   uint32_t tx_mailbox;
 
   tx_header.StdId = 0x7DF; // Standard OBD-II request ID
@@ -176,5 +200,52 @@ void CAN_Send_RPM_Request(void)
   if (HAL_CAN_AddTxMessage(&hcan, &tx_header, tx_data, &tx_mailbox) != HAL_OK)
   {
     Error_Handler();
+  }
+}
+
+void TIM2_IRQHandler(void)
+{
+  static uint8_t high_freq_counter = 0;
+  static uint8_t middle_freq_counter = 0;
+  static uint8_t low_freq_counter = 0;
+
+  HAL_TIM_IRQHandler(&htim2);
+
+  high_freq_counter++;
+  middle_freq_counter++;
+  low_freq_counter++;
+
+  if (high_freq_counter % 1 == 0) // Approximately 7Hz
+  {
+    switch (high_freq_counter % 4)
+    {
+    case 0:
+      CAN_Send_Request(CAN_ENGINE_RPM_ID);
+      break;
+    case 1:
+      CAN_Send_Request(CAN_VEHICLE_SPEED_ID);
+      break;
+    case 2:
+      CAN_Send_Request(CAN_THROTTLE_POS_ID);
+      break;
+    case 3:
+      CAN_Send_Request(CAN_RELATIVE_ACCES_PEDAL_POS_ID);
+      break;
+    }
+  }
+
+  if (middle_freq_counter >= 7) // Approximately 1Hz
+  {
+    middle_freq_counter = 0;
+    CAN_Send_Request(CAN_FUEL_PRESSURE_ID);
+    CAN_Send_Request(CAN_ENTER_AIR_TEMP_ID);
+  }
+
+  if (low_freq_counter >= 35) // Approximately 0.2Hz
+  {
+    low_freq_counter = 0;
+    CAN_Send_Request(CAN_COOLANT_TEMP_ID);
+    CAN_Send_Request(CAN_FUEL_LEVEL_ID);
+    CAN_Send_Request(CAN_ENGINE_OIL_TEMP_ID);
   }
 }
