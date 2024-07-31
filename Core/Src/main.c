@@ -68,6 +68,19 @@ int main(void)
 
   HAL_TIM_Base_Start_IT(&htim2); // Start TIM2 with interrupt
 
+  char atCommands[][20] = {
+      "AT\r\n",
+      "AT+ROLE0\r\n",       // 设置为从机模式
+      "AT+NAMEF103_BT\r\n", // 设置蓝牙名称
+      "AT+BAUD4\r\n",       // 设置波特率9600
+      "AT+RESET\r\n"        // 重启模块
+  };
+
+  for (int i = 0; i < 5; i++)
+  {
+    HAL_UART_Transmit(&huart2, (uint8_t *)atCommands[i], strlen(atCommands[i]), HAL_MAX_DELAY);
+    HAL_Delay(1000); // 等待指令执行
+  }
   while (1)
   {
     snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
