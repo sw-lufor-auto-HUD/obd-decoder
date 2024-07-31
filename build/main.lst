@@ -1,4 +1,4 @@
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 1
 
 
    1              		.cpu cortex-m3
@@ -39,136 +39,127 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
    3:Core/Src/main.c **** #include "tim.h"
    4:Core/Src/main.c **** #include "usart.h"
    5:Core/Src/main.c **** #include "gpio.h"
-   6:Core/Src/main.c **** 
+   6:Core/Src/main.c **** #include "can_ids.h"
    7:Core/Src/main.c **** #include <string.h>
    8:Core/Src/main.c **** #include <stdio.h>
    9:Core/Src/main.c **** 
   10:Core/Src/main.c **** void SystemClock_Config(void);
-  11:Core/Src/main.c **** #define CAN_COOLANT_TEMP_ID 0x05
-  12:Core/Src/main.c **** #define CAN_FUEL_PRESSURE_ID 0x0A
-  13:Core/Src/main.c **** #define CAN_ENGINE_RPM_ID 0x0C
-  14:Core/Src/main.c **** #define CAN_VEHICLE_SPEED_ID 0x0D
-  15:Core/Src/main.c **** #define CAN_ENTER_AIR_TEMP_ID 0x0F
-  16:Core/Src/main.c **** #define CAN_THROTTLE_POS_ID 0x11
-  17:Core/Src/main.c **** #define CAN_FUEL_LEVEL_ID 0x2F
-  18:Core/Src/main.c **** #define CAN_RELATIVE_ACCES_PEDAL_POS_ID 0x5A
-  19:Core/Src/main.c **** #define CAN_ENGINE_OIL_TEMP_ID 0x5C
-  20:Core/Src/main.c **** /*
-  21:Core/Src/main.c **** high frequency query(7Hz)
-  22:Core/Src/main.c **** ENGINE_RPM
-  23:Core/Src/main.c **** VEHICLE_SPEED
-  24:Core/Src/main.c **** THROTTLE_POS
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 2
+  11:Core/Src/main.c **** 
+  12:Core/Src/main.c **** /*
+  13:Core/Src/main.c **** high frequency query(7Hz)
+  14:Core/Src/main.c **** ENGINE_RPM
+  15:Core/Src/main.c **** VEHICLE_SPEED
+  16:Core/Src/main.c **** THROTTLE_POS
+  17:Core/Src/main.c **** RELATIVE_ACCES_PEDAL_POS
+  18:Core/Src/main.c **** middle frequency query(1Hz)
+  19:Core/Src/main.c **** FUEL_PRESSURE
+  20:Core/Src/main.c **** ENTER_AIR_TEMP
+  21:Core/Src/main.c **** low frequency query(0.2Hz)
+  22:Core/Src/main.c **** COOLANT_TEMP
+  23:Core/Src/main.c **** FUEL_LEVEL
+  24:Core/Src/main.c **** ENGINE_OIL_TEMP
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 2
 
 
-  25:Core/Src/main.c **** RELATIVE_ACCES_PEDAL_POS
-  26:Core/Src/main.c **** middle frequency query(1Hz)
-  27:Core/Src/main.c **** FUEL_PRESSURE
-  28:Core/Src/main.c **** ENTER_AIR_TEMP
-  29:Core/Src/main.c **** low frequency query(0.2Hz)
-  30:Core/Src/main.c **** COOLANT_TEMP
-  31:Core/Src/main.c **** FUEL_LEVEL
-  32:Core/Src/main.c **** ENGINE_OIL_TEMP
-  33:Core/Src/main.c **** */
-  34:Core/Src/main.c **** 
-  35:Core/Src/main.c **** volatile uint16_t engine_rpm = 0;
-  36:Core/Src/main.c **** volatile uint8_t vehicle_speed = 0;
-  37:Core/Src/main.c **** volatile uint8_t throttle_pos = 0;
-  38:Core/Src/main.c **** volatile uint8_t relative_accel_pedal_pos = 0;
-  39:Core/Src/main.c **** volatile uint8_t fuel_pressure = 0;
-  40:Core/Src/main.c **** volatile uint8_t enter_air_temp = 0;
-  41:Core/Src/main.c **** volatile uint8_t coolant_temp = 0;
-  42:Core/Src/main.c **** volatile uint8_t fuel_level = 0;
-  43:Core/Src/main.c **** volatile uint8_t engine_oil_temp = 0;
-  44:Core/Src/main.c **** volatile uint8_t hm10_configured = 0;
-  45:Core/Src/main.c **** 
-  46:Core/Src/main.c **** void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
-  47:Core/Src/main.c **** void CAN_Send_Request(uint8_t pid);
-  48:Core/Src/main.c **** void TIM2_IRQHandler(void);
-  49:Core/Src/main.c **** void HM10_Configure(void);
-  50:Core/Src/main.c **** uint8_t HM10_Check_Configuration(void);
-  51:Core/Src/main.c **** 
-  52:Core/Src/main.c **** int main(void)
-  53:Core/Src/main.c **** {
-  54:Core/Src/main.c ****   HAL_Init();
-  55:Core/Src/main.c **** 
-  56:Core/Src/main.c ****   char msg[100];
-  57:Core/Src/main.c **** 
-  58:Core/Src/main.c ****   SystemClock_Config();
-  59:Core/Src/main.c **** 
-  60:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Starting peripheral initialization.\r\n");
-  61:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-  62:Core/Src/main.c **** 
-  63:Core/Src/main.c ****   MX_GPIO_Init();
-  64:Core/Src/main.c ****   MX_CAN_Init();
-  65:Core/Src/main.c ****   MX_TIM2_Init();
-  66:Core/Src/main.c ****   MX_USART2_UART_Init();
-  67:Core/Src/main.c ****   /* USER CODE BEGIN 2 */
-  68:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Entering main loop.\r\n");
-  69:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+  25:Core/Src/main.c **** */
+  26:Core/Src/main.c **** 
+  27:Core/Src/main.c **** volatile uint16_t engine_rpm = 0;
+  28:Core/Src/main.c **** volatile uint8_t vehicle_speed = 0;
+  29:Core/Src/main.c **** volatile uint8_t throttle_pos = 0;
+  30:Core/Src/main.c **** volatile uint8_t relative_accel_pedal_pos = 0;
+  31:Core/Src/main.c **** volatile uint8_t fuel_pressure = 0;
+  32:Core/Src/main.c **** volatile uint8_t enter_air_temp = 0;
+  33:Core/Src/main.c **** volatile uint8_t coolant_temp = 0;
+  34:Core/Src/main.c **** volatile uint8_t fuel_level = 0;
+  35:Core/Src/main.c **** volatile uint8_t engine_oil_temp = 0;
+  36:Core/Src/main.c **** volatile uint8_t hm10_configured = 0;
+  37:Core/Src/main.c **** 
+  38:Core/Src/main.c **** void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
+  39:Core/Src/main.c **** void CAN_Send_Request(uint8_t pid);
+  40:Core/Src/main.c **** void HM10_Configure(void);
+  41:Core/Src/main.c **** uint8_t HM10_Check_Configuration(void);
+  42:Core/Src/main.c **** 
+  43:Core/Src/main.c **** int main(void)
+  44:Core/Src/main.c **** {
+  45:Core/Src/main.c ****   HAL_Init();
+  46:Core/Src/main.c **** 
+  47:Core/Src/main.c ****   char msg[100];
+  48:Core/Src/main.c **** 
+  49:Core/Src/main.c ****   SystemClock_Config();
+  50:Core/Src/main.c **** 
+  51:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Starting peripheral initialization.\r\n");
+  52:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+  53:Core/Src/main.c **** 
+  54:Core/Src/main.c ****   MX_GPIO_Init();
+  55:Core/Src/main.c ****   MX_CAN_Init();
+  56:Core/Src/main.c ****   MX_TIM2_Init();
+  57:Core/Src/main.c ****   MX_USART2_UART_Init();
+  58:Core/Src/main.c ****   /* USER CODE BEGIN 2 */
+  59:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Entering main loop.\r\n");
+  60:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+  61:Core/Src/main.c **** 
+  62:Core/Src/main.c ****   if (!HM10_Check_Configuration())
+  63:Core/Src/main.c ****   {
+  64:Core/Src/main.c ****     HM10_Configure();
+  65:Core/Src/main.c ****   }
+  66:Core/Src/main.c ****   else
+  67:Core/Src/main.c ****   {
+  68:Core/Src/main.c ****     hm10_configured = 1;
+  69:Core/Src/main.c ****   }
   70:Core/Src/main.c **** 
-  71:Core/Src/main.c ****   if (!HM10_Check_Configuration())
+  71:Core/Src/main.c ****   while (!hm10_configured)
   72:Core/Src/main.c ****   {
-  73:Core/Src/main.c ****     HM10_Configure();
-  74:Core/Src/main.c ****   }
-  75:Core/Src/main.c ****   else
-  76:Core/Src/main.c ****   {
-  77:Core/Src/main.c ****     hm10_configured = 1;
+  73:Core/Src/main.c ****     HAL_Delay(1000);
+  74:Core/Src/main.c ****     if (HM10_Check_Configuration())
+  75:Core/Src/main.c ****     {
+  76:Core/Src/main.c ****       hm10_configured = 1;
+  77:Core/Src/main.c ****     }
   78:Core/Src/main.c ****   }
   79:Core/Src/main.c **** 
-  80:Core/Src/main.c ****   while (!hm10_configured)
-  81:Core/Src/main.c ****   {
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 3
+  80:Core/Src/main.c ****   HAL_TIM_Base_Start_IT(&htim2); // Start TIM2 with interrupt
+  81:Core/Src/main.c **** 
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 3
 
 
-  82:Core/Src/main.c ****     HAL_Delay(1000);
-  83:Core/Src/main.c ****     if (HM10_Check_Configuration())
-  84:Core/Src/main.c ****     {
-  85:Core/Src/main.c ****       hm10_configured = 1;
-  86:Core/Src/main.c ****     }
+  82:Core/Src/main.c ****   while (1)
+  83:Core/Src/main.c ****   {
+  84:Core/Src/main.c ****     snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
+  85:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+  86:Core/Src/main.c ****     HAL_Delay(1000); // Delay for 1 second
   87:Core/Src/main.c ****   }
-  88:Core/Src/main.c **** 
-  89:Core/Src/main.c ****   HAL_TIM_Base_Start_IT(&htim2); // Start TIM2 with interrupt
-  90:Core/Src/main.c **** 
-  91:Core/Src/main.c ****   while (1)
-  92:Core/Src/main.c ****   {
-  93:Core/Src/main.c ****     snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
-  94:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-  95:Core/Src/main.c ****     HAL_Delay(1000); // Delay for 1 second
-  96:Core/Src/main.c ****   }
-  97:Core/Src/main.c **** }
-  98:Core/Src/main.c **** 
-  99:Core/Src/main.c **** void SystemClock_Config(void)
- 100:Core/Src/main.c **** {
- 101:Core/Src/main.c ****   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
- 102:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+  88:Core/Src/main.c **** }
+  89:Core/Src/main.c **** 
+  90:Core/Src/main.c **** void SystemClock_Config(void)
+  91:Core/Src/main.c **** {
+  92:Core/Src/main.c ****   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+  93:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+  94:Core/Src/main.c **** 
+  95:Core/Src/main.c ****   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
+  96:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+  97:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+  98:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+  99:Core/Src/main.c ****   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+ 100:Core/Src/main.c ****   {
+ 101:Core/Src/main.c ****     Error_Handler();
+ 102:Core/Src/main.c ****   }
  103:Core/Src/main.c **** 
- 104:Core/Src/main.c ****   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
- 105:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
- 106:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
- 107:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
- 108:Core/Src/main.c ****   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
- 109:Core/Src/main.c ****   {
- 110:Core/Src/main.c ****     Error_Handler();
- 111:Core/Src/main.c ****   }
- 112:Core/Src/main.c **** 
- 113:Core/Src/main.c ****   /** Initializes the CPU, AHB and APB buses clocks
- 114:Core/Src/main.c ****    */
- 115:Core/Src/main.c ****   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_PCLK1 | R
- 116:Core/Src/main.c ****   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
- 117:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
- 118:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
- 119:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
- 120:Core/Src/main.c **** 
- 121:Core/Src/main.c ****   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0) != HAL_OK)
- 122:Core/Src/main.c ****   {
- 123:Core/Src/main.c ****     Error_Handler();
- 124:Core/Src/main.c ****   }
- 125:Core/Src/main.c **** }
- 126:Core/Src/main.c **** 
- 127:Core/Src/main.c **** void Error_Handler(void)
- 128:Core/Src/main.c **** {
-  31              		.loc 1 128 1 view -0
+ 104:Core/Src/main.c ****   /** Initializes the CPU, AHB and APB buses clocks
+ 105:Core/Src/main.c ****    */
+ 106:Core/Src/main.c ****   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_PCLK1 | R
+ 107:Core/Src/main.c ****   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+ 108:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 109:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
+ 110:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+ 111:Core/Src/main.c **** 
+ 112:Core/Src/main.c ****   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0) != HAL_OK)
+ 113:Core/Src/main.c ****   {
+ 114:Core/Src/main.c ****     Error_Handler();
+ 115:Core/Src/main.c ****   }
+ 116:Core/Src/main.c **** }
+ 117:Core/Src/main.c **** 
+ 118:Core/Src/main.c **** void Error_Handler(void)
+ 119:Core/Src/main.c **** {
+  31              		.loc 1 119 1 view -0
   32              		.cfi_startproc
   33              		@ Volatile: function does not return.
   34              		@ args = 0, pretend = 0, frame = 24
@@ -178,18 +169,18 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
   38              		.cfi_def_cfa_offset 4
   39              		.cfi_offset 14, -4
   40 0002 87B0     		sub	sp, sp, #28
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 4
-
-
   41              	.LCFI1:
   42              		.cfi_def_cfa_offset 32
- 129:Core/Src/main.c ****   __disable_irq();
-  43              		.loc 1 129 3 view .LVU1
+ 120:Core/Src/main.c ****   __disable_irq();
+  43              		.loc 1 120 3 view .LVU1
   44              	.LBB4:
   45              	.LBI4:
   46              		.file 2 "Drivers/CMSIS/Include/cmsis_gcc.h"
    1:Drivers/CMSIS/Include/cmsis_gcc.h **** /**************************************************************************//**
    2:Drivers/CMSIS/Include/cmsis_gcc.h ****  * @file     cmsis_gcc.h
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 4
+
+
    3:Drivers/CMSIS/Include/cmsis_gcc.h ****  * @brief    CMSIS compiler GCC header file
    4:Drivers/CMSIS/Include/cmsis_gcc.h ****  * @version  V5.0.4
    5:Drivers/CMSIS/Include/cmsis_gcc.h ****  * @date     09. April 2018
@@ -238,9 +229,6 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
   48:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
   49:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __STATIC_FORCEINLINE                 
   50:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __STATIC_FORCEINLINE                   __attribute__((always_inline)) static inline
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 5
-
-
   51:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif                                           
   52:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __NO_RETURN
   53:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __NO_RETURN                            __attribute__((__noreturn__))
@@ -250,6 +238,9 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
   57:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
   58:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __WEAK
   59:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __WEAK                                 __attribute__((weak))
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 5
+
+
   60:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
   61:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __PACKED
   62:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __PACKED                               __attribute__((packed, aligned(1)))
@@ -298,9 +289,6 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  105:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wattributes"
  106:Drivers/CMSIS/Include/cmsis_gcc.h ****   __PACKED_STRUCT T_UINT32_READ { uint32_t v; };
  107:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic pop
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 6
-
-
  108:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __UNALIGNED_UINT32_READ(addr)          (((const struct T_UINT32_READ *)(const void *)(add
  109:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
  110:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __ALIGNED
@@ -310,6 +298,9 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  114:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __RESTRICT                             __restrict
  115:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
  116:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 6
+
+
  117:Drivers/CMSIS/Include/cmsis_gcc.h **** 
  118:Drivers/CMSIS/Include/cmsis_gcc.h **** /* ###########################  Core Function Access  ########################### */
  119:Drivers/CMSIS/Include/cmsis_gcc.h **** /** \ingroup  CMSIS_Core_FunctionInterface
@@ -347,39 +338,39 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
   55              		.syntax unified
   56              	.LBE5:
   57              	.LBE4:
- 130:Core/Src/main.c ****   char msg[] = "Error occurred!\r\n";
-  58              		.loc 1 130 3 view .LVU4
-  59              		.loc 1 130 8 is_stmt 0 view .LVU5
+ 121:Core/Src/main.c ****   char msg[] = "Error occurred!\r\n";
+  58              		.loc 1 121 3 view .LVU4
+  59              		.loc 1 121 8 is_stmt 0 view .LVU5
   60 0006 0DF1040C 		add	ip, sp, #4
   61 000a 094C     		ldr	r4, .L4
   62 000c 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
   63 000e ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
   64 0012 2368     		ldr	r3, [r4]
   65 0014 ACF80030 		strh	r3, [ip]	@ movhi
- 131:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-  66              		.loc 1 131 3 is_stmt 1 view .LVU6
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 7
-
-
-  67              		.loc 1 131 46 is_stmt 0 view .LVU7
+ 122:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+  66              		.loc 1 122 3 is_stmt 1 view .LVU6
+  67              		.loc 1 122 46 is_stmt 0 view .LVU7
   68 0018 01A8     		add	r0, sp, #4
   69 001a FFF7FEFF 		bl	strlen
   70              	.LVL0:
-  71              		.loc 1 131 3 discriminator 1 view .LVU8
+  71              		.loc 1 122 3 discriminator 1 view .LVU8
   72 001e 4FF0FF33 		mov	r3, #-1
   73 0022 82B2     		uxth	r2, r0
   74 0024 01A9     		add	r1, sp, #4
   75 0026 0348     		ldr	r0, .L4+4
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 7
+
+
   76 0028 FFF7FEFF 		bl	HAL_UART_Transmit
   77              	.LVL1:
   78              	.L2:
- 132:Core/Src/main.c ****   while (1)
-  79              		.loc 1 132 3 is_stmt 1 view .LVU9
- 133:Core/Src/main.c ****   {
- 134:Core/Src/main.c ****   }
-  80              		.loc 1 134 3 view .LVU10
- 132:Core/Src/main.c ****   while (1)
-  81              		.loc 1 132 9 view .LVU11
+ 123:Core/Src/main.c ****   while (1)
+  79              		.loc 1 123 3 is_stmt 1 view .LVU9
+ 124:Core/Src/main.c ****   {
+ 125:Core/Src/main.c ****   }
+  80              		.loc 1 125 3 view .LVU10
+ 123:Core/Src/main.c ****   while (1)
+  81              		.loc 1 123 9 view .LVU11
   82 002c FEE7     		b	.L2
   83              	.L5:
   84 002e 00BF     		.align	2
@@ -396,8 +387,8 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
   96              		.thumb_func
   98              	SystemClock_Config:
   99              	.LFB69:
- 100:Core/Src/main.c ****   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
- 100              		.loc 1 100 1 view -0
+  91:Core/Src/main.c ****   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+ 100              		.loc 1 91 1 view -0
  101              		.cfi_startproc
  102              		@ args = 0, pretend = 0, frame = 64
  103              		@ frame_needed = 0, uses_anonymous_args = 0
@@ -408,100 +399,100 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  108 0002 91B0     		sub	sp, sp, #68
  109              	.LCFI3:
  110              		.cfi_def_cfa_offset 72
- 101:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
- 111              		.loc 1 101 3 view .LVU13
- 101:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
- 112              		.loc 1 101 22 is_stmt 0 view .LVU14
+  92:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+ 111              		.loc 1 92 3 view .LVU13
+  92:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+ 112              		.loc 1 92 22 is_stmt 0 view .LVU14
  113 0004 2822     		movs	r2, #40
  114 0006 0021     		movs	r1, #0
  115 0008 06A8     		add	r0, sp, #24
  116 000a FFF7FEFF 		bl	memset
  117              	.LVL2:
- 102:Core/Src/main.c **** 
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 8
-
-
- 118              		.loc 1 102 3 is_stmt 1 view .LVU15
- 102:Core/Src/main.c **** 
- 119              		.loc 1 102 22 is_stmt 0 view .LVU16
+  93:Core/Src/main.c **** 
+ 118              		.loc 1 93 3 is_stmt 1 view .LVU15
+  93:Core/Src/main.c **** 
+ 119              		.loc 1 93 22 is_stmt 0 view .LVU16
  120 000e 0023     		movs	r3, #0
  121 0010 0193     		str	r3, [sp, #4]
  122 0012 0293     		str	r3, [sp, #8]
  123 0014 0393     		str	r3, [sp, #12]
  124 0016 0493     		str	r3, [sp, #16]
  125 0018 0593     		str	r3, [sp, #20]
- 104:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
- 126              		.loc 1 104 3 is_stmt 1 view .LVU17
- 104:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
- 127              		.loc 1 104 36 is_stmt 0 view .LVU18
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 8
+
+
+  95:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+ 126              		.loc 1 95 3 is_stmt 1 view .LVU17
+  95:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+ 127              		.loc 1 95 36 is_stmt 0 view .LVU18
  128 001a 0223     		movs	r3, #2
  129 001c 0693     		str	r3, [sp, #24]
- 105:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
- 130              		.loc 1 105 3 is_stmt 1 view .LVU19
- 105:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
- 131              		.loc 1 105 30 is_stmt 0 view .LVU20
+  96:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+ 130              		.loc 1 96 3 is_stmt 1 view .LVU19
+  96:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+ 131              		.loc 1 96 30 is_stmt 0 view .LVU20
  132 001e 0123     		movs	r3, #1
  133 0020 0A93     		str	r3, [sp, #40]
- 106:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
- 134              		.loc 1 106 3 is_stmt 1 view .LVU21
- 106:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
- 135              		.loc 1 106 41 is_stmt 0 view .LVU22
+  97:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+ 134              		.loc 1 97 3 is_stmt 1 view .LVU21
+  97:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+ 135              		.loc 1 97 41 is_stmt 0 view .LVU22
  136 0022 1023     		movs	r3, #16
  137 0024 0B93     		str	r3, [sp, #44]
- 107:Core/Src/main.c ****   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
- 138              		.loc 1 107 3 is_stmt 1 view .LVU23
- 108:Core/Src/main.c ****   {
- 139              		.loc 1 108 3 view .LVU24
- 108:Core/Src/main.c ****   {
- 140              		.loc 1 108 7 is_stmt 0 view .LVU25
+  98:Core/Src/main.c ****   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+ 138              		.loc 1 98 3 is_stmt 1 view .LVU23
+  99:Core/Src/main.c ****   {
+ 139              		.loc 1 99 3 view .LVU24
+  99:Core/Src/main.c ****   {
+ 140              		.loc 1 99 7 is_stmt 0 view .LVU25
  141 0026 06A8     		add	r0, sp, #24
  142 0028 FFF7FEFF 		bl	HAL_RCC_OscConfig
  143              	.LVL3:
- 108:Core/Src/main.c ****   {
- 144              		.loc 1 108 6 discriminator 1 view .LVU26
+  99:Core/Src/main.c ****   {
+ 144              		.loc 1 99 6 discriminator 1 view .LVU26
  145 002c 68B9     		cbnz	r0, .L10
- 115:Core/Src/main.c ****   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
- 146              		.loc 1 115 3 is_stmt 1 view .LVU27
- 115:Core/Src/main.c ****   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
- 147              		.loc 1 115 31 is_stmt 0 view .LVU28
+ 106:Core/Src/main.c ****   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+ 146              		.loc 1 106 3 is_stmt 1 view .LVU27
+ 106:Core/Src/main.c ****   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+ 147              		.loc 1 106 31 is_stmt 0 view .LVU28
  148 002e 0F23     		movs	r3, #15
  149 0030 0193     		str	r3, [sp, #4]
- 116:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
- 150              		.loc 1 116 3 is_stmt 1 view .LVU29
- 116:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
- 151              		.loc 1 116 34 is_stmt 0 view .LVU30
+ 107:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 150              		.loc 1 107 3 is_stmt 1 view .LVU29
+ 107:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 151              		.loc 1 107 34 is_stmt 0 view .LVU30
  152 0032 0021     		movs	r1, #0
  153 0034 0291     		str	r1, [sp, #8]
- 117:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
- 154              		.loc 1 117 3 is_stmt 1 view .LVU31
- 117:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
- 155              		.loc 1 117 35 is_stmt 0 view .LVU32
+ 108:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
+ 154              		.loc 1 108 3 is_stmt 1 view .LVU31
+ 108:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
+ 155              		.loc 1 108 35 is_stmt 0 view .LVU32
  156 0036 0391     		str	r1, [sp, #12]
- 118:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 9
-
-
- 157              		.loc 1 118 3 is_stmt 1 view .LVU33
- 118:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
- 158              		.loc 1 118 36 is_stmt 0 view .LVU34
+ 109:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+ 157              		.loc 1 109 3 is_stmt 1 view .LVU33
+ 109:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+ 158              		.loc 1 109 36 is_stmt 0 view .LVU34
  159 0038 0491     		str	r1, [sp, #16]
- 119:Core/Src/main.c **** 
- 160              		.loc 1 119 3 is_stmt 1 view .LVU35
- 119:Core/Src/main.c **** 
- 161              		.loc 1 119 36 is_stmt 0 view .LVU36
+ 110:Core/Src/main.c **** 
+ 160              		.loc 1 110 3 is_stmt 1 view .LVU35
+ 110:Core/Src/main.c **** 
+ 161              		.loc 1 110 36 is_stmt 0 view .LVU36
  162 003a 0591     		str	r1, [sp, #20]
- 121:Core/Src/main.c ****   {
- 163              		.loc 1 121 3 is_stmt 1 view .LVU37
- 121:Core/Src/main.c ****   {
- 164              		.loc 1 121 7 is_stmt 0 view .LVU38
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 9
+
+
+ 112:Core/Src/main.c ****   {
+ 163              		.loc 1 112 3 is_stmt 1 view .LVU37
+ 112:Core/Src/main.c ****   {
+ 164              		.loc 1 112 7 is_stmt 0 view .LVU38
  165 003c 01A8     		add	r0, sp, #4
  166 003e FFF7FEFF 		bl	HAL_RCC_ClockConfig
  167              	.LVL4:
- 121:Core/Src/main.c ****   {
- 168              		.loc 1 121 6 discriminator 1 view .LVU39
+ 112:Core/Src/main.c ****   {
+ 168              		.loc 1 112 6 discriminator 1 view .LVU39
  169 0042 20B9     		cbnz	r0, .L11
- 125:Core/Src/main.c **** 
- 170              		.loc 1 125 1 view .LVU40
+ 116:Core/Src/main.c **** 
+ 170              		.loc 1 116 1 view .LVU40
  171 0044 11B0     		add	sp, sp, #68
  172              	.LCFI4:
  173              		.cfi_remember_state
@@ -511,13 +502,13 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  177              	.L10:
  178              	.LCFI5:
  179              		.cfi_restore_state
- 110:Core/Src/main.c ****   }
- 180              		.loc 1 110 5 is_stmt 1 view .LVU41
+ 101:Core/Src/main.c ****   }
+ 180              		.loc 1 101 5 is_stmt 1 view .LVU41
  181 004a FFF7FEFF 		bl	Error_Handler
  182              	.LVL5:
  183              	.L11:
- 123:Core/Src/main.c ****   }
- 184              		.loc 1 123 5 view .LVU42
+ 114:Core/Src/main.c ****   }
+ 184              		.loc 1 114 5 view .LVU42
  185 004e FFF7FEFF 		bl	Error_Handler
  186              	.LVL6:
  187              		.cfi_endproc
@@ -531,109 +522,109 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  197              	CAN_Rx_Handler:
  198              	.LVL7:
  199              	.LFB72:
- 135:Core/Src/main.c **** }
- 136:Core/Src/main.c **** 
- 137:Core/Src/main.c **** #ifdef USE_FULL_ASSERT
- 138:Core/Src/main.c **** /**
- 139:Core/Src/main.c ****  * @brief  Reports the name of the source file and the source line number
- 140:Core/Src/main.c ****  *         where the assert_param error has occurred.
- 141:Core/Src/main.c ****  * @param  file: pointer to the source file name
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 10
+ 126:Core/Src/main.c **** }
+ 127:Core/Src/main.c **** 
+ 128:Core/Src/main.c **** #ifdef USE_FULL_ASSERT
+ 129:Core/Src/main.c **** /**
+ 130:Core/Src/main.c ****  * @brief  Reports the name of the source file and the source line number
+ 131:Core/Src/main.c ****  *         where the assert_param error has occurred.
+ 132:Core/Src/main.c ****  * @param  file: pointer to the source file name
+ 133:Core/Src/main.c ****  * @param  line: assert_param error line source number
+ 134:Core/Src/main.c ****  * @retval None
+ 135:Core/Src/main.c ****  */
+ 136:Core/Src/main.c **** void assert_failed(uint8_t *file, uint32_t line)
+ 137:Core/Src/main.c **** {
+ 138:Core/Src/main.c ****   /* USER CODE BEGIN 6 */
+ 139:Core/Src/main.c ****   char msg[100];
+ 140:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Wrong parameters value: file %s on line %d\r\n", file, line);
+ 141:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 10
 
 
- 142:Core/Src/main.c ****  * @param  line: assert_param error line source number
- 143:Core/Src/main.c ****  * @retval None
- 144:Core/Src/main.c ****  */
- 145:Core/Src/main.c **** void assert_failed(uint8_t *file, uint32_t line)
- 146:Core/Src/main.c **** {
- 147:Core/Src/main.c ****   /* USER CODE BEGIN 6 */
- 148:Core/Src/main.c ****   char msg[100];
- 149:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Wrong parameters value: file %s on line %d\r\n", file, line);
- 150:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 151:Core/Src/main.c ****   /* USER CODE END 6 */
- 152:Core/Src/main.c **** }
- 153:Core/Src/main.c **** #endif /* USE_FULL_ASSERT */
- 154:Core/Src/main.c **** 
- 155:Core/Src/main.c **** void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
- 156:Core/Src/main.c **** {
- 157:Core/Src/main.c ****   CAN_RxHeaderTypeDef rx_header;
- 158:Core/Src/main.c ****   uint8_t rx_data[8];
- 159:Core/Src/main.c **** 
- 160:Core/Src/main.c ****   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_data) != HAL_OK)
- 161:Core/Src/main.c ****   {
- 162:Core/Src/main.c ****     Error_Handler();
- 163:Core/Src/main.c ****   }
- 164:Core/Src/main.c **** 
- 165:Core/Src/main.c ****   CAN_Rx_Handler(&rx_header, rx_data);
- 166:Core/Src/main.c **** }
- 167:Core/Src/main.c **** 
- 168:Core/Src/main.c **** void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data)
- 169:Core/Src/main.c **** {
- 200              		.loc 1 169 1 view -0
+ 142:Core/Src/main.c ****   /* USER CODE END 6 */
+ 143:Core/Src/main.c **** }
+ 144:Core/Src/main.c **** #endif /* USE_FULL_ASSERT */
+ 145:Core/Src/main.c **** 
+ 146:Core/Src/main.c **** void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+ 147:Core/Src/main.c **** {
+ 148:Core/Src/main.c ****   CAN_RxHeaderTypeDef rx_header;
+ 149:Core/Src/main.c ****   uint8_t rx_data[8];
+ 150:Core/Src/main.c **** 
+ 151:Core/Src/main.c ****   if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_data) != HAL_OK)
+ 152:Core/Src/main.c ****   {
+ 153:Core/Src/main.c ****     Error_Handler();
+ 154:Core/Src/main.c ****   }
+ 155:Core/Src/main.c **** 
+ 156:Core/Src/main.c ****   CAN_Rx_Handler(&rx_header, rx_data);
+ 157:Core/Src/main.c **** }
+ 158:Core/Src/main.c **** 
+ 159:Core/Src/main.c **** void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data)
+ 160:Core/Src/main.c **** {
+ 200              		.loc 1 160 1 view -0
  201              		.cfi_startproc
  202              		@ args = 0, pretend = 0, frame = 0
  203              		@ frame_needed = 0, uses_anonymous_args = 0
  204              		@ link register save eliminated.
- 170:Core/Src/main.c ****   if ((rx_header->StdId & 0xFF8) == 0x7E8) // OBD-II response ID range (0x7E8 to 0x7EF)
- 205              		.loc 1 170 3 view .LVU44
- 206              		.loc 1 170 17 is_stmt 0 view .LVU45
+ 161:Core/Src/main.c ****   if ((rx_header->StdId & 0xFF8) == 0x7E8) // OBD-II response ID range (0x7E8 to 0x7EF)
+ 205              		.loc 1 161 3 view .LVU44
+ 206              		.loc 1 161 17 is_stmt 0 view .LVU45
  207 0000 0368     		ldr	r3, [r0]
- 208              		.loc 1 170 25 view .LVU46
+ 208              		.loc 1 161 25 view .LVU46
  209 0002 23F00703 		bic	r3, r3, #7
  210 0006 1B05     		lsls	r3, r3, #20
  211 0008 1B0D     		lsrs	r3, r3, #20
- 212              		.loc 1 170 6 view .LVU47
+ 212              		.loc 1 161 6 view .LVU47
  213 000a B3F5FD6F 		cmp	r3, #2024
  214 000e 00D0     		beq	.L27
  215              	.L12:
- 171:Core/Src/main.c ****   {
- 172:Core/Src/main.c ****     switch (rx_data[1])
- 173:Core/Src/main.c ****     {
- 174:Core/Src/main.c ****     case CAN_ENGINE_RPM_ID:
- 175:Core/Src/main.c ****       engine_rpm = ((rx_data[2] << 8) | rx_data[3]) / 4;
+ 162:Core/Src/main.c ****   {
+ 163:Core/Src/main.c ****     switch (rx_data[1])
+ 164:Core/Src/main.c ****     {
+ 165:Core/Src/main.c ****     case CAN_ENGINE_RPM_ID:
+ 166:Core/Src/main.c ****       engine_rpm = ((rx_data[2] << 8) | rx_data[3]) / 4;
+ 167:Core/Src/main.c ****       break;
+ 168:Core/Src/main.c ****     case CAN_VEHICLE_SPEED_ID:
+ 169:Core/Src/main.c ****       vehicle_speed = rx_data[2];
+ 170:Core/Src/main.c ****       break;
+ 171:Core/Src/main.c ****     case CAN_THROTTLE_POS_ID:
+ 172:Core/Src/main.c ****       throttle_pos = rx_data[2];
+ 173:Core/Src/main.c ****       break;
+ 174:Core/Src/main.c ****     case CAN_RELATIVE_ACCES_PEDAL_POS_ID:
+ 175:Core/Src/main.c ****       relative_accel_pedal_pos = rx_data[2];
  176:Core/Src/main.c ****       break;
- 177:Core/Src/main.c ****     case CAN_VEHICLE_SPEED_ID:
- 178:Core/Src/main.c ****       vehicle_speed = rx_data[2];
+ 177:Core/Src/main.c ****     case CAN_FUEL_PRESSURE_ID:
+ 178:Core/Src/main.c ****       fuel_pressure = rx_data[2];
  179:Core/Src/main.c ****       break;
- 180:Core/Src/main.c ****     case CAN_THROTTLE_POS_ID:
- 181:Core/Src/main.c ****       throttle_pos = rx_data[2];
+ 180:Core/Src/main.c ****     case CAN_ENTER_AIR_TEMP_ID:
+ 181:Core/Src/main.c ****       enter_air_temp = rx_data[2];
  182:Core/Src/main.c ****       break;
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 11
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 11
 
 
- 183:Core/Src/main.c ****     case CAN_RELATIVE_ACCES_PEDAL_POS_ID:
- 184:Core/Src/main.c ****       relative_accel_pedal_pos = rx_data[2];
+ 183:Core/Src/main.c ****     case CAN_COOLANT_TEMP_ID:
+ 184:Core/Src/main.c ****       coolant_temp = rx_data[2];
  185:Core/Src/main.c ****       break;
- 186:Core/Src/main.c ****     case CAN_FUEL_PRESSURE_ID:
- 187:Core/Src/main.c ****       fuel_pressure = rx_data[2];
+ 186:Core/Src/main.c ****     case CAN_FUEL_LEVEL_ID:
+ 187:Core/Src/main.c ****       fuel_level = rx_data[2];
  188:Core/Src/main.c ****       break;
- 189:Core/Src/main.c ****     case CAN_ENTER_AIR_TEMP_ID:
- 190:Core/Src/main.c ****       enter_air_temp = rx_data[2];
+ 189:Core/Src/main.c ****     case CAN_ENGINE_OIL_TEMP_ID:
+ 190:Core/Src/main.c ****       engine_oil_temp = rx_data[2];
  191:Core/Src/main.c ****       break;
- 192:Core/Src/main.c ****     case CAN_COOLANT_TEMP_ID:
- 193:Core/Src/main.c ****       coolant_temp = rx_data[2];
- 194:Core/Src/main.c ****       break;
- 195:Core/Src/main.c ****     case CAN_FUEL_LEVEL_ID:
- 196:Core/Src/main.c ****       fuel_level = rx_data[2];
- 197:Core/Src/main.c ****       break;
- 198:Core/Src/main.c ****     case CAN_ENGINE_OIL_TEMP_ID:
- 199:Core/Src/main.c ****       engine_oil_temp = rx_data[2];
- 200:Core/Src/main.c ****       break;
- 201:Core/Src/main.c ****     default:
- 202:Core/Src/main.c ****       break;
- 203:Core/Src/main.c ****     }
- 204:Core/Src/main.c ****   }
- 205:Core/Src/main.c **** }
- 216              		.loc 1 205 1 view .LVU48
+ 192:Core/Src/main.c ****     default:
+ 193:Core/Src/main.c ****       break;
+ 194:Core/Src/main.c ****     }
+ 195:Core/Src/main.c ****   }
+ 196:Core/Src/main.c **** }
+ 216              		.loc 1 196 1 view .LVU48
  217 0010 7047     		bx	lr
  218              	.L27:
- 172:Core/Src/main.c ****     {
- 219              		.loc 1 172 5 is_stmt 1 view .LVU49
- 172:Core/Src/main.c ****     {
- 220              		.loc 1 172 20 is_stmt 0 view .LVU50
+ 163:Core/Src/main.c ****     {
+ 219              		.loc 1 163 5 is_stmt 1 view .LVU49
+ 163:Core/Src/main.c ****     {
+ 220              		.loc 1 163 20 is_stmt 0 view .LVU50
  221 0012 4B78     		ldrb	r3, [r1, #1]	@ zero_extendqisi2
- 172:Core/Src/main.c ****     {
- 222              		.loc 1 172 5 view .LVU51
+ 163:Core/Src/main.c ****     {
+ 222              		.loc 1 163 5 view .LVU51
  223 0014 2F2B     		cmp	r3, #47
  224 0016 5DD8     		bhi	.L14
  225 0018 052B     		cmp	r3, #5
@@ -658,9 +649,6 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  244 0050 17010000 		.word	.L18+1
  245 0054 11000000 		.word	.L12+1
  246 0058 FF000000 		.word	.L17+1
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 12
-
-
  247 005c 11000000 		.word	.L12+1
  248 0060 11000000 		.word	.L12+1
  249 0064 11000000 		.word	.L12+1
@@ -670,6 +658,9 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  253 0074 11000000 		.word	.L12+1
  254 0078 11000000 		.word	.L12+1
  255 007c 11000000 		.word	.L12+1
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 12
+
+
  256 0080 11000000 		.word	.L12+1
  257 0084 11000000 		.word	.L12+1
  258 0088 11000000 		.word	.L12+1
@@ -697,122 +688,122 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  280 00d6 16D0     		beq	.L23
  281 00d8 5C2B     		cmp	r3, #92
  282 00da 03D1     		bne	.L28
- 199:Core/Src/main.c ****       break;
- 283              		.loc 1 199 7 is_stmt 1 view .LVU52
- 199:Core/Src/main.c ****       break;
- 284              		.loc 1 199 23 is_stmt 0 view .LVU53
+ 190:Core/Src/main.c ****       break;
+ 283              		.loc 1 190 7 is_stmt 1 view .LVU52
+ 190:Core/Src/main.c ****       break;
+ 284              		.loc 1 190 23 is_stmt 0 view .LVU53
  285 00dc 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
  286 00de 144B     		ldr	r3, .L29
  287 00e0 1A70     		strb	r2, [r3]
- 200:Core/Src/main.c ****     default:
- 288              		.loc 1 200 7 is_stmt 1 view .LVU54
- 289              		.loc 1 205 1 is_stmt 0 view .LVU55
+ 191:Core/Src/main.c ****     default:
+ 288              		.loc 1 191 7 is_stmt 1 view .LVU54
+ 289              		.loc 1 196 1 is_stmt 0 view .LVU55
  290 00e2 95E7     		b	.L12
  291              	.L28:
- 292              		.loc 1 205 1 view .LVU56
+ 292              		.loc 1 196 1 view .LVU56
  293 00e4 7047     		bx	lr
  294              	.L20:
- 175:Core/Src/main.c ****       break;
- 295              		.loc 1 175 7 is_stmt 1 view .LVU57
- 175:Core/Src/main.c ****       break;
- 296              		.loc 1 175 29 is_stmt 0 view .LVU58
+ 166:Core/Src/main.c ****       break;
+ 295              		.loc 1 166 7 is_stmt 1 view .LVU57
+ 166:Core/Src/main.c ****       break;
+ 296              		.loc 1 166 29 is_stmt 0 view .LVU58
  297 00e6 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
- 175:Core/Src/main.c ****       break;
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 13
-
-
- 298              		.loc 1 175 48 view .LVU59
+ 166:Core/Src/main.c ****       break;
+ 298              		.loc 1 166 48 view .LVU59
  299 00e8 CB78     		ldrb	r3, [r1, #3]	@ zero_extendqisi2
- 175:Core/Src/main.c ****       break;
- 300              		.loc 1 175 53 view .LVU60
+ 166:Core/Src/main.c ****       break;
+ 300              		.loc 1 166 53 view .LVU60
  301 00ea 43EA0223 		orr	r3, r3, r2, lsl #8
- 175:Core/Src/main.c ****       break;
- 302              		.loc 1 175 18 view .LVU61
+ 166:Core/Src/main.c ****       break;
+ 302              		.loc 1 166 18 view .LVU61
  303 00ee 9B08     		lsrs	r3, r3, #2
  304 00f0 104A     		ldr	r2, .L29+4
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 13
+
+
  305 00f2 1380     		strh	r3, [r2]	@ movhi
- 176:Core/Src/main.c ****     case CAN_VEHICLE_SPEED_ID:
- 306              		.loc 1 176 7 is_stmt 1 view .LVU62
+ 167:Core/Src/main.c ****     case CAN_VEHICLE_SPEED_ID:
+ 306              		.loc 1 167 7 is_stmt 1 view .LVU62
  307 00f4 7047     		bx	lr
  308              	.L19:
- 178:Core/Src/main.c ****       break;
- 309              		.loc 1 178 7 view .LVU63
- 178:Core/Src/main.c ****       break;
- 310              		.loc 1 178 21 is_stmt 0 view .LVU64
+ 169:Core/Src/main.c ****       break;
+ 309              		.loc 1 169 7 view .LVU63
+ 169:Core/Src/main.c ****       break;
+ 310              		.loc 1 169 21 is_stmt 0 view .LVU64
  311 00f6 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
  312 00f8 0F4B     		ldr	r3, .L29+8
  313 00fa 1A70     		strb	r2, [r3]
- 179:Core/Src/main.c ****     case CAN_THROTTLE_POS_ID:
- 314              		.loc 1 179 7 is_stmt 1 view .LVU65
+ 170:Core/Src/main.c ****     case CAN_THROTTLE_POS_ID:
+ 314              		.loc 1 170 7 is_stmt 1 view .LVU65
  315 00fc 7047     		bx	lr
  316              	.L17:
- 181:Core/Src/main.c ****       break;
- 317              		.loc 1 181 7 view .LVU66
- 181:Core/Src/main.c ****       break;
- 318              		.loc 1 181 20 is_stmt 0 view .LVU67
+ 172:Core/Src/main.c ****       break;
+ 317              		.loc 1 172 7 view .LVU66
+ 172:Core/Src/main.c ****       break;
+ 318              		.loc 1 172 20 is_stmt 0 view .LVU67
  319 00fe 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
  320 0100 0E4B     		ldr	r3, .L29+12
  321 0102 1A70     		strb	r2, [r3]
- 182:Core/Src/main.c ****     case CAN_RELATIVE_ACCES_PEDAL_POS_ID:
- 322              		.loc 1 182 7 is_stmt 1 view .LVU68
+ 173:Core/Src/main.c ****     case CAN_RELATIVE_ACCES_PEDAL_POS_ID:
+ 322              		.loc 1 173 7 is_stmt 1 view .LVU68
  323 0104 7047     		bx	lr
  324              	.L23:
- 184:Core/Src/main.c ****       break;
- 325              		.loc 1 184 7 view .LVU69
- 184:Core/Src/main.c ****       break;
- 326              		.loc 1 184 32 is_stmt 0 view .LVU70
+ 175:Core/Src/main.c ****       break;
+ 325              		.loc 1 175 7 view .LVU69
+ 175:Core/Src/main.c ****       break;
+ 326              		.loc 1 175 32 is_stmt 0 view .LVU70
  327 0106 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
  328 0108 0D4B     		ldr	r3, .L29+16
  329 010a 1A70     		strb	r2, [r3]
- 185:Core/Src/main.c ****     case CAN_FUEL_PRESSURE_ID:
- 330              		.loc 1 185 7 is_stmt 1 view .LVU71
+ 176:Core/Src/main.c ****     case CAN_FUEL_PRESSURE_ID:
+ 330              		.loc 1 176 7 is_stmt 1 view .LVU71
  331 010c 7047     		bx	lr
  332              	.L21:
- 187:Core/Src/main.c ****       break;
- 333              		.loc 1 187 7 view .LVU72
- 187:Core/Src/main.c ****       break;
- 334              		.loc 1 187 21 is_stmt 0 view .LVU73
+ 178:Core/Src/main.c ****       break;
+ 333              		.loc 1 178 7 view .LVU72
+ 178:Core/Src/main.c ****       break;
+ 334              		.loc 1 178 21 is_stmt 0 view .LVU73
  335 010e 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
  336 0110 0C4B     		ldr	r3, .L29+20
  337 0112 1A70     		strb	r2, [r3]
- 188:Core/Src/main.c ****     case CAN_ENTER_AIR_TEMP_ID:
- 338              		.loc 1 188 7 is_stmt 1 view .LVU74
+ 179:Core/Src/main.c ****     case CAN_ENTER_AIR_TEMP_ID:
+ 338              		.loc 1 179 7 is_stmt 1 view .LVU74
  339 0114 7047     		bx	lr
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 14
-
-
  340              	.L18:
- 190:Core/Src/main.c ****       break;
- 341              		.loc 1 190 7 view .LVU75
- 190:Core/Src/main.c ****       break;
- 342              		.loc 1 190 22 is_stmt 0 view .LVU76
+ 181:Core/Src/main.c ****       break;
+ 341              		.loc 1 181 7 view .LVU75
+ 181:Core/Src/main.c ****       break;
+ 342              		.loc 1 181 22 is_stmt 0 view .LVU76
  343 0116 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
  344 0118 0B4B     		ldr	r3, .L29+24
  345 011a 1A70     		strb	r2, [r3]
- 191:Core/Src/main.c ****     case CAN_COOLANT_TEMP_ID:
- 346              		.loc 1 191 7 is_stmt 1 view .LVU77
+ 182:Core/Src/main.c ****     case CAN_COOLANT_TEMP_ID:
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 14
+
+
+ 346              		.loc 1 182 7 is_stmt 1 view .LVU77
  347 011c 7047     		bx	lr
  348              	.L22:
- 193:Core/Src/main.c ****       break;
- 349              		.loc 1 193 7 view .LVU78
- 193:Core/Src/main.c ****       break;
- 350              		.loc 1 193 20 is_stmt 0 view .LVU79
+ 184:Core/Src/main.c ****       break;
+ 349              		.loc 1 184 7 view .LVU78
+ 184:Core/Src/main.c ****       break;
+ 350              		.loc 1 184 20 is_stmt 0 view .LVU79
  351 011e 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
  352 0120 0A4B     		ldr	r3, .L29+28
  353 0122 1A70     		strb	r2, [r3]
- 194:Core/Src/main.c ****     case CAN_FUEL_LEVEL_ID:
- 354              		.loc 1 194 7 is_stmt 1 view .LVU80
+ 185:Core/Src/main.c ****     case CAN_FUEL_LEVEL_ID:
+ 354              		.loc 1 185 7 is_stmt 1 view .LVU80
  355 0124 7047     		bx	lr
  356              	.L15:
- 196:Core/Src/main.c ****       break;
- 357              		.loc 1 196 7 view .LVU81
- 196:Core/Src/main.c ****       break;
- 358              		.loc 1 196 18 is_stmt 0 view .LVU82
+ 187:Core/Src/main.c ****       break;
+ 357              		.loc 1 187 7 view .LVU81
+ 187:Core/Src/main.c ****       break;
+ 358              		.loc 1 187 18 is_stmt 0 view .LVU82
  359 0126 8A78     		ldrb	r2, [r1, #2]	@ zero_extendqisi2
  360 0128 094B     		ldr	r3, .L29+32
  361 012a 1A70     		strb	r2, [r3]
- 197:Core/Src/main.c ****     case CAN_ENGINE_OIL_TEMP_ID:
- 362              		.loc 1 197 7 is_stmt 1 view .LVU83
+ 188:Core/Src/main.c ****     case CAN_ENGINE_OIL_TEMP_ID:
+ 362              		.loc 1 188 7 is_stmt 1 view .LVU83
  363 012c 7047     		bx	lr
  364              	.L30:
  365 012e 00BF     		.align	2
@@ -837,47 +828,47 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  386              	HAL_CAN_RxFifo0MsgPendingCallback:
  387              	.LVL8:
  388              	.LFB71:
- 156:Core/Src/main.c ****   CAN_RxHeaderTypeDef rx_header;
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 15
-
-
- 389              		.loc 1 156 1 view -0
+ 147:Core/Src/main.c ****   CAN_RxHeaderTypeDef rx_header;
+ 389              		.loc 1 147 1 view -0
  390              		.cfi_startproc
  391              		@ args = 0, pretend = 0, frame = 40
  392              		@ frame_needed = 0, uses_anonymous_args = 0
- 156:Core/Src/main.c ****   CAN_RxHeaderTypeDef rx_header;
- 393              		.loc 1 156 1 is_stmt 0 view .LVU85
+ 147:Core/Src/main.c ****   CAN_RxHeaderTypeDef rx_header;
+ 393              		.loc 1 147 1 is_stmt 0 view .LVU85
  394 0000 00B5     		push	{lr}
  395              	.LCFI6:
  396              		.cfi_def_cfa_offset 4
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 15
+
+
  397              		.cfi_offset 14, -4
  398 0002 8BB0     		sub	sp, sp, #44
  399              	.LCFI7:
  400              		.cfi_def_cfa_offset 48
- 157:Core/Src/main.c ****   uint8_t rx_data[8];
- 401              		.loc 1 157 3 is_stmt 1 view .LVU86
- 158:Core/Src/main.c **** 
- 402              		.loc 1 158 3 view .LVU87
- 160:Core/Src/main.c ****   {
- 403              		.loc 1 160 3 view .LVU88
- 160:Core/Src/main.c ****   {
- 404              		.loc 1 160 7 is_stmt 0 view .LVU89
+ 148:Core/Src/main.c ****   uint8_t rx_data[8];
+ 401              		.loc 1 148 3 is_stmt 1 view .LVU86
+ 149:Core/Src/main.c **** 
+ 402              		.loc 1 149 3 view .LVU87
+ 151:Core/Src/main.c ****   {
+ 403              		.loc 1 151 3 view .LVU88
+ 151:Core/Src/main.c ****   {
+ 404              		.loc 1 151 7 is_stmt 0 view .LVU89
  405 0004 01AB     		add	r3, sp, #4
  406 0006 03AA     		add	r2, sp, #12
  407 0008 0021     		movs	r1, #0
  408 000a FFF7FEFF 		bl	HAL_CAN_GetRxMessage
  409              	.LVL9:
- 160:Core/Src/main.c ****   {
- 410              		.loc 1 160 6 discriminator 1 view .LVU90
+ 151:Core/Src/main.c ****   {
+ 410              		.loc 1 151 6 discriminator 1 view .LVU90
  411 000e 30B9     		cbnz	r0, .L34
- 165:Core/Src/main.c **** }
- 412              		.loc 1 165 3 is_stmt 1 view .LVU91
+ 156:Core/Src/main.c **** }
+ 412              		.loc 1 156 3 is_stmt 1 view .LVU91
  413 0010 01A9     		add	r1, sp, #4
  414 0012 03A8     		add	r0, sp, #12
  415 0014 FFF7FEFF 		bl	CAN_Rx_Handler
  416              	.LVL10:
- 166:Core/Src/main.c **** 
- 417              		.loc 1 166 1 is_stmt 0 view .LVU92
+ 157:Core/Src/main.c **** 
+ 417              		.loc 1 157 1 is_stmt 0 view .LVU92
  418 0018 0BB0     		add	sp, sp, #44
  419              	.LCFI8:
  420              		.cfi_remember_state
@@ -887,8 +878,8 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  424              	.L34:
  425              	.LCFI9:
  426              		.cfi_restore_state
- 162:Core/Src/main.c ****   }
- 427              		.loc 1 162 5 is_stmt 1 view .LVU93
+ 153:Core/Src/main.c ****   }
+ 427              		.loc 1 153 5 is_stmt 1 view .LVU93
  428 001e FFF7FEFF 		bl	Error_Handler
  429              	.LVL11:
  430              		.cfi_endproc
@@ -898,21 +889,21 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  435              		.global	CAN_Send_Request
  436              		.syntax unified
  437              		.thumb
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 16
-
-
  438              		.thumb_func
  440              	CAN_Send_Request:
  441              	.LVL12:
  442              	.LFB73:
- 206:Core/Src/main.c **** 
- 207:Core/Src/main.c **** void CAN_Send_Request(uint8_t pid)
- 208:Core/Src/main.c **** {
- 443              		.loc 1 208 1 view -0
+ 197:Core/Src/main.c **** 
+ 198:Core/Src/main.c **** void CAN_Send_Request(uint8_t pid)
+ 199:Core/Src/main.c **** {
+ 443              		.loc 1 199 1 view -0
  444              		.cfi_startproc
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 16
+
+
  445              		@ args = 0, pretend = 0, frame = 40
  446              		@ frame_needed = 0, uses_anonymous_args = 0
- 447              		.loc 1 208 1 is_stmt 0 view .LVU95
+ 447              		.loc 1 199 1 is_stmt 0 view .LVU95
  448 0000 00B5     		push	{lr}
  449              	.LCFI10:
  450              		.cfi_def_cfa_offset 4
@@ -920,11 +911,11 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  452 0002 8BB0     		sub	sp, sp, #44
  453              	.LCFI11:
  454              		.cfi_def_cfa_offset 48
- 209:Core/Src/main.c ****   CAN_TxHeaderTypeDef tx_header;
- 455              		.loc 1 209 3 is_stmt 1 view .LVU96
- 210:Core/Src/main.c ****   uint8_t tx_data[8] = {0x02, 0x01, pid, 0x00, 0x00, 0x00, 0x00, 0x00};
- 456              		.loc 1 210 3 view .LVU97
- 457              		.loc 1 210 11 is_stmt 0 view .LVU98
+ 200:Core/Src/main.c ****   CAN_TxHeaderTypeDef tx_header;
+ 455              		.loc 1 200 3 is_stmt 1 view .LVU96
+ 201:Core/Src/main.c ****   uint8_t tx_data[8] = {0x02, 0x01, pid, 0x00, 0x00, 0x00, 0x00, 0x00};
+ 456              		.loc 1 201 3 view .LVU97
+ 457              		.loc 1 201 11 is_stmt 0 view .LVU98
  458 0004 0223     		movs	r3, #2
  459 0006 8DF80830 		strb	r3, [sp, #8]
  460 000a 0123     		movs	r3, #1
@@ -936,57 +927,57 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  466 001e 8DF80D30 		strb	r3, [sp, #13]
  467 0022 8DF80E30 		strb	r3, [sp, #14]
  468 0026 8DF80F30 		strb	r3, [sp, #15]
- 211:Core/Src/main.c ****   uint32_t tx_mailbox;
- 469              		.loc 1 211 3 is_stmt 1 view .LVU99
- 212:Core/Src/main.c **** 
- 213:Core/Src/main.c ****   tx_header.StdId = 0x7DF; // Standard OBD-II request ID
- 470              		.loc 1 213 3 view .LVU100
- 471              		.loc 1 213 19 is_stmt 0 view .LVU101
+ 202:Core/Src/main.c ****   uint32_t tx_mailbox;
+ 469              		.loc 1 202 3 is_stmt 1 view .LVU99
+ 203:Core/Src/main.c **** 
+ 204:Core/Src/main.c ****   tx_header.StdId = 0x7DF; // Standard OBD-II request ID
+ 470              		.loc 1 204 3 view .LVU100
+ 471              		.loc 1 204 19 is_stmt 0 view .LVU101
  472 002a 40F2DF72 		movw	r2, #2015
  473 002e 0492     		str	r2, [sp, #16]
- 214:Core/Src/main.c ****   tx_header.ExtId = 0x00;
- 474              		.loc 1 214 3 is_stmt 1 view .LVU102
- 475              		.loc 1 214 19 is_stmt 0 view .LVU103
+ 205:Core/Src/main.c ****   tx_header.ExtId = 0x00;
+ 474              		.loc 1 205 3 is_stmt 1 view .LVU102
+ 475              		.loc 1 205 19 is_stmt 0 view .LVU103
  476 0030 0593     		str	r3, [sp, #20]
- 215:Core/Src/main.c ****   tx_header.RTR = CAN_RTR_DATA;
- 477              		.loc 1 215 3 is_stmt 1 view .LVU104
- 478              		.loc 1 215 17 is_stmt 0 view .LVU105
+ 206:Core/Src/main.c ****   tx_header.RTR = CAN_RTR_DATA;
+ 477              		.loc 1 206 3 is_stmt 1 view .LVU104
+ 478              		.loc 1 206 17 is_stmt 0 view .LVU105
  479 0032 0793     		str	r3, [sp, #28]
- 216:Core/Src/main.c ****   tx_header.IDE = CAN_ID_STD;
- 480              		.loc 1 216 3 is_stmt 1 view .LVU106
- 481              		.loc 1 216 17 is_stmt 0 view .LVU107
+ 207:Core/Src/main.c ****   tx_header.IDE = CAN_ID_STD;
+ 480              		.loc 1 207 3 is_stmt 1 view .LVU106
+ 481              		.loc 1 207 17 is_stmt 0 view .LVU107
  482 0034 0693     		str	r3, [sp, #24]
- 217:Core/Src/main.c ****   tx_header.DLC = 8;
- 483              		.loc 1 217 3 is_stmt 1 view .LVU108
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 17
-
-
- 484              		.loc 1 217 17 is_stmt 0 view .LVU109
+ 208:Core/Src/main.c ****   tx_header.DLC = 8;
+ 483              		.loc 1 208 3 is_stmt 1 view .LVU108
+ 484              		.loc 1 208 17 is_stmt 0 view .LVU109
  485 0036 0822     		movs	r2, #8
  486 0038 0892     		str	r2, [sp, #32]
- 218:Core/Src/main.c ****   tx_header.TransmitGlobalTime = DISABLE;
- 487              		.loc 1 218 3 is_stmt 1 view .LVU110
- 488              		.loc 1 218 32 is_stmt 0 view .LVU111
+ 209:Core/Src/main.c ****   tx_header.TransmitGlobalTime = DISABLE;
+ 487              		.loc 1 209 3 is_stmt 1 view .LVU110
+ 488              		.loc 1 209 32 is_stmt 0 view .LVU111
  489 003a 8DF82430 		strb	r3, [sp, #36]
- 219:Core/Src/main.c **** 
- 220:Core/Src/main.c ****   if (HAL_CAN_AddTxMessage(&hcan, &tx_header, tx_data, &tx_mailbox) != HAL_OK)
- 490              		.loc 1 220 3 is_stmt 1 view .LVU112
- 491              		.loc 1 220 7 is_stmt 0 view .LVU113
+ 210:Core/Src/main.c **** 
+ 211:Core/Src/main.c ****   if (HAL_CAN_AddTxMessage(&hcan, &tx_header, tx_data, &tx_mailbox) != HAL_OK)
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 17
+
+
+ 490              		.loc 1 211 3 is_stmt 1 view .LVU112
+ 491              		.loc 1 211 7 is_stmt 0 view .LVU113
  492 003e 01AB     		add	r3, sp, #4
  493 0040 6A44     		add	r2, sp, r2
  494 0042 04A9     		add	r1, sp, #16
  495 0044 0448     		ldr	r0, .L39
  496              	.LVL13:
- 497              		.loc 1 220 7 view .LVU114
+ 497              		.loc 1 211 7 view .LVU114
  498 0046 FFF7FEFF 		bl	HAL_CAN_AddTxMessage
  499              	.LVL14:
- 500              		.loc 1 220 6 discriminator 1 view .LVU115
+ 500              		.loc 1 211 6 discriminator 1 view .LVU115
  501 004a 10B9     		cbnz	r0, .L38
- 221:Core/Src/main.c ****   {
- 222:Core/Src/main.c ****     Error_Handler();
- 223:Core/Src/main.c ****   }
- 224:Core/Src/main.c **** }
- 502              		.loc 1 224 1 view .LVU116
+ 212:Core/Src/main.c ****   {
+ 213:Core/Src/main.c ****     Error_Handler();
+ 214:Core/Src/main.c ****   }
+ 215:Core/Src/main.c **** }
+ 502              		.loc 1 215 1 view .LVU116
  503 004c 0BB0     		add	sp, sp, #44
  504              	.LCFI12:
  505              		.cfi_remember_state
@@ -996,8 +987,8 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  509              	.L38:
  510              	.LCFI13:
  511              		.cfi_restore_state
- 222:Core/Src/main.c ****   }
- 512              		.loc 1 222 5 is_stmt 1 view .LVU117
+ 213:Core/Src/main.c ****   }
+ 512              		.loc 1 213 5 is_stmt 1 view .LVU117
  513 0052 FFF7FEFF 		bl	Error_Handler
  514              	.LVL15:
  515              	.L40:
@@ -1006,874 +997,638 @@ ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 1
  518 0058 00000000 		.word	hcan
  519              		.cfi_endproc
  520              	.LFE73:
- 522              		.section	.text.TIM2_IRQHandler,"ax",%progbits
+ 522              		.section	.text.HM10_Configure,"ax",%progbits
  523              		.align	1
- 524              		.global	TIM2_IRQHandler
+ 524              		.global	HM10_Configure
  525              		.syntax unified
  526              		.thumb
  527              		.thumb_func
- 529              	TIM2_IRQHandler:
+ 529              	HM10_Configure:
  530              	.LFB74:
- 225:Core/Src/main.c **** 
- 226:Core/Src/main.c **** void TIM2_IRQHandler(void)
- 227:Core/Src/main.c **** {
- 531              		.loc 1 227 1 view -0
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 18
-
-
+ 216:Core/Src/main.c **** 
+ 217:Core/Src/main.c **** 
+ 218:Core/Src/main.c **** 
+ 219:Core/Src/main.c **** void HM10_Configure(void)
+ 220:Core/Src/main.c **** {
+ 531              		.loc 1 220 1 view -0
  532              		.cfi_startproc
- 533              		@ args = 0, pretend = 0, frame = 0
+ 533              		@ args = 0, pretend = 0, frame = 24
  534              		@ frame_needed = 0, uses_anonymous_args = 0
- 535 0000 08B5     		push	{r3, lr}
+ 535 0000 30B5     		push	{r4, r5, lr}
  536              	.LCFI14:
- 537              		.cfi_def_cfa_offset 8
- 538              		.cfi_offset 3, -8
- 539              		.cfi_offset 14, -4
- 228:Core/Src/main.c ****   static uint8_t high_freq_counter = 0;
- 540              		.loc 1 228 3 view .LVU119
- 229:Core/Src/main.c ****   static uint8_t middle_freq_counter = 0;
- 541              		.loc 1 229 3 view .LVU120
- 230:Core/Src/main.c ****   static uint8_t low_freq_counter = 0;
- 542              		.loc 1 230 3 view .LVU121
- 231:Core/Src/main.c **** 
- 232:Core/Src/main.c ****   HAL_TIM_IRQHandler(&htim2);
- 543              		.loc 1 232 3 view .LVU122
- 544 0002 2348     		ldr	r0, .L54
- 545 0004 FFF7FEFF 		bl	HAL_TIM_IRQHandler
- 546              	.LVL16:
+ 537              		.cfi_def_cfa_offset 12
+ 538              		.cfi_offset 4, -12
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 18
+
+
+ 539              		.cfi_offset 5, -8
+ 540              		.cfi_offset 14, -4
+ 541 0002 87B0     		sub	sp, sp, #28
+ 542              	.LCFI15:
+ 543              		.cfi_def_cfa_offset 40
+ 221:Core/Src/main.c ****   char *atCommands[] = {
+ 544              		.loc 1 221 3 view .LVU119
+ 545              		.loc 1 221 9 is_stmt 0 view .LVU120
+ 546 0004 01AC     		add	r4, sp, #4
+ 547 0006 114D     		ldr	r5, .L45
+ 548 0008 0FCD     		ldmia	r5!, {r0, r1, r2, r3}
+ 549 000a 0FC4     		stmia	r4!, {r0, r1, r2, r3}
+ 550 000c 2B68     		ldr	r3, [r5]
+ 551 000e 2360     		str	r3, [r4]
+ 222:Core/Src/main.c ****       "AT\r\n",
+ 223:Core/Src/main.c ****       "AT+ROLE0\r\n",
+ 224:Core/Src/main.c ****       "AT+NAMEF103_BT\r\n",
+ 225:Core/Src/main.c ****       "AT+BAUD4\r\n",
+ 226:Core/Src/main.c ****       "AT+RESET\r\n"};
+ 227:Core/Src/main.c **** 
+ 228:Core/Src/main.c ****   for (int i = 0; i < 5; i++)
+ 552              		.loc 1 228 3 is_stmt 1 view .LVU121
+ 553              	.LBB6:
+ 554              		.loc 1 228 8 view .LVU122
+ 555              	.LVL16:
+ 556              		.loc 1 228 12 is_stmt 0 view .LVU123
+ 557 0010 0024     		movs	r4, #0
+ 558              		.loc 1 228 3 view .LVU124
+ 559 0012 13E0     		b	.L42
+ 560              	.LVL17:
+ 561              	.L43:
+ 229:Core/Src/main.c ****   {
+ 230:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)atCommands[i], strlen(atCommands[i]), HAL_MAX_DELAY);
+ 562              		.loc 1 230 5 is_stmt 1 view .LVU125
+ 563              		.loc 1 230 53 is_stmt 0 view .LVU126
+ 564 0014 06AB     		add	r3, sp, #24
+ 565 0016 03EB8403 		add	r3, r3, r4, lsl #2
+ 566 001a 53F8145C 		ldr	r5, [r3, #-20]
+ 567              		.loc 1 230 58 view .LVU127
+ 568 001e 2846     		mov	r0, r5
+ 569 0020 FFF7FEFF 		bl	strlen
+ 570              	.LVL18:
+ 571              		.loc 1 230 5 discriminator 1 view .LVU128
+ 572 0024 4FF0FF33 		mov	r3, #-1
+ 573 0028 82B2     		uxth	r2, r0
+ 574 002a 2946     		mov	r1, r5
+ 575 002c 0848     		ldr	r0, .L45+4
+ 576 002e FFF7FEFF 		bl	HAL_UART_Transmit
+ 577              	.LVL19:
+ 231:Core/Src/main.c ****     HAL_Delay(1000);
+ 578              		.loc 1 231 5 is_stmt 1 view .LVU129
+ 579 0032 4FF47A70 		mov	r0, #1000
+ 580 0036 FFF7FEFF 		bl	HAL_Delay
+ 581              	.LVL20:
+ 228:Core/Src/main.c ****   {
+ 582              		.loc 1 228 27 discriminator 3 view .LVU130
+ 583 003a 0134     		adds	r4, r4, #1
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 19
+
+
+ 584              	.LVL21:
+ 585              	.L42:
+ 228:Core/Src/main.c ****   {
+ 586              		.loc 1 228 21 discriminator 1 view .LVU131
+ 587 003c 042C     		cmp	r4, #4
+ 588 003e E9DD     		ble	.L43
+ 589              	.LBE6:
+ 232:Core/Src/main.c ****   }
  233:Core/Src/main.c **** 
- 234:Core/Src/main.c ****   high_freq_counter++;
- 547              		.loc 1 234 3 view .LVU123
- 548              		.loc 1 234 20 is_stmt 0 view .LVU124
- 549 0008 224A     		ldr	r2, .L54+4
- 550 000a 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
- 551 000c 0133     		adds	r3, r3, #1
- 552 000e DBB2     		uxtb	r3, r3
- 553 0010 1370     		strb	r3, [r2]
- 235:Core/Src/main.c ****   middle_freq_counter++;
- 554              		.loc 1 235 3 is_stmt 1 view .LVU125
- 555              		.loc 1 235 22 is_stmt 0 view .LVU126
- 556 0012 2149     		ldr	r1, .L54+8
- 557 0014 0A78     		ldrb	r2, [r1]	@ zero_extendqisi2
- 558 0016 0132     		adds	r2, r2, #1
- 559 0018 0A70     		strb	r2, [r1]
- 236:Core/Src/main.c ****   low_freq_counter++;
- 560              		.loc 1 236 3 is_stmt 1 view .LVU127
- 561              		.loc 1 236 19 is_stmt 0 view .LVU128
- 562 001a 2049     		ldr	r1, .L54+12
- 563 001c 0A78     		ldrb	r2, [r1]	@ zero_extendqisi2
- 564 001e 0132     		adds	r2, r2, #1
- 565 0020 0A70     		strb	r2, [r1]
- 237:Core/Src/main.c **** 
- 238:Core/Src/main.c ****   if (high_freq_counter % 1 == 0) // Approximately 7Hz
- 566              		.loc 1 238 3 is_stmt 1 view .LVU129
- 239:Core/Src/main.c ****   {
- 240:Core/Src/main.c ****     switch (high_freq_counter % 4)
- 567              		.loc 1 240 5 view .LVU130
- 568 0022 03F00303 		and	r3, r3, #3
- 569 0026 032B     		cmp	r3, #3
- 570 0028 06D8     		bhi	.L42
- 571 002a DFE803F0 		tbb	[pc, r3]
- 572              	.L44:
- 573 002e 02       		.byte	(.L47-.L44)/2
- 574 002f 0E       		.byte	(.L46-.L44)/2
- 575 0030 12       		.byte	(.L45-.L44)/2
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 19
+ 234:Core/Src/main.c ****   hm10_configured = 1;
+ 590              		.loc 1 234 3 view .LVU132
+ 591              		.loc 1 234 19 is_stmt 0 view .LVU133
+ 592 0040 044B     		ldr	r3, .L45+8
+ 593 0042 0122     		movs	r2, #1
+ 594 0044 1A70     		strb	r2, [r3]
+ 235:Core/Src/main.c **** }
+ 595              		.loc 1 235 1 view .LVU134
+ 596 0046 07B0     		add	sp, sp, #28
+ 597              	.LCFI16:
+ 598              		.cfi_def_cfa_offset 12
+ 599              		@ sp needed
+ 600 0048 30BD     		pop	{r4, r5, pc}
+ 601              	.LVL22:
+ 602              	.L46:
+ 603              		.loc 1 235 1 view .LVU135
+ 604 004a 00BF     		.align	2
+ 605              	.L45:
+ 606 004c 00000000 		.word	.LANCHOR0
+ 607 0050 00000000 		.word	huart2
+ 608 0054 00000000 		.word	hm10_configured
+ 609              		.cfi_endproc
+ 610              	.LFE74:
+ 612              		.section	.rodata.HM10_Check_Configuration.str1.4,"aMS",%progbits,1
+ 613              		.align	2
+ 614              	.LC9:
+ 615 0000 46313033 		.ascii	"F103_BT\000"
+ 615      5F425400 
+ 616              		.align	2
+ 617              	.LC8:
+ 618 0008 41542B4E 		.ascii	"AT+NAME?\015\012\000"
+ 618      414D453F 
+ 618      0D0A00
+ 619              		.section	.text.HM10_Check_Configuration,"ax",%progbits
+ 620              		.align	1
+ 621              		.global	HM10_Check_Configuration
+ 622              		.syntax unified
+ 623              		.thumb
+ 624              		.thumb_func
+ 626              	HM10_Check_Configuration:
+ 627              	.LFB75:
+ 236:Core/Src/main.c **** 
+ 237:Core/Src/main.c **** uint8_t HM10_Check_Configuration(void)
+ 238:Core/Src/main.c **** {
+ 628              		.loc 1 238 1 is_stmt 1 view -0
+ 629              		.cfi_startproc
+ 630              		@ args = 0, pretend = 0, frame = 112
+ 631              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 20
 
 
- 576 0031 16       		.byte	(.L43-.L44)/2
- 577              		.p2align 1
- 578              	.L47:
- 241:Core/Src/main.c ****     {
- 242:Core/Src/main.c ****     case 0:
- 243:Core/Src/main.c ****       CAN_Send_Request(CAN_ENGINE_RPM_ID);
- 579              		.loc 1 243 7 view .LVU131
- 580 0032 0C20     		movs	r0, #12
- 581 0034 FFF7FEFF 		bl	CAN_Send_Request
- 582              	.LVL17:
- 244:Core/Src/main.c ****       break;
- 583              		.loc 1 244 7 view .LVU132
- 584              	.L42:
- 245:Core/Src/main.c ****     case 1:
- 246:Core/Src/main.c ****       CAN_Send_Request(CAN_VEHICLE_SPEED_ID);
- 247:Core/Src/main.c ****       break;
- 248:Core/Src/main.c ****     case 2:
- 249:Core/Src/main.c ****       CAN_Send_Request(CAN_THROTTLE_POS_ID);
- 250:Core/Src/main.c ****       break;
- 251:Core/Src/main.c ****     case 3:
- 252:Core/Src/main.c ****       CAN_Send_Request(CAN_RELATIVE_ACCES_PEDAL_POS_ID);
- 253:Core/Src/main.c ****       break;
- 254:Core/Src/main.c ****     }
- 255:Core/Src/main.c ****   }
- 256:Core/Src/main.c **** 
- 257:Core/Src/main.c ****   if (middle_freq_counter >= 7) // Approximately 1Hz
- 585              		.loc 1 257 3 view .LVU133
- 586              		.loc 1 257 27 is_stmt 0 view .LVU134
- 587 0038 174B     		ldr	r3, .L54+8
- 588 003a 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
- 589              		.loc 1 257 6 view .LVU135
- 590 003c 062B     		cmp	r3, #6
- 591 003e 10D8     		bhi	.L52
- 592              	.L48:
- 258:Core/Src/main.c ****   {
- 259:Core/Src/main.c ****     middle_freq_counter = 0;
- 260:Core/Src/main.c ****     CAN_Send_Request(CAN_FUEL_PRESSURE_ID);
- 261:Core/Src/main.c ****     CAN_Send_Request(CAN_ENTER_AIR_TEMP_ID);
- 262:Core/Src/main.c ****   }
- 263:Core/Src/main.c **** 
- 264:Core/Src/main.c ****   if (low_freq_counter >= 35) // Approximately 0.2Hz
- 593              		.loc 1 264 3 is_stmt 1 view .LVU136
- 594              		.loc 1 264 24 is_stmt 0 view .LVU137
- 595 0040 164B     		ldr	r3, .L54+12
- 596 0042 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
- 597              		.loc 1 264 6 view .LVU138
- 598 0044 222B     		cmp	r3, #34
- 599 0046 16D8     		bhi	.L53
- 600              	.L41:
- 265:Core/Src/main.c ****   {
- 266:Core/Src/main.c ****     low_freq_counter = 0;
- 267:Core/Src/main.c ****     CAN_Send_Request(CAN_COOLANT_TEMP_ID);
- 268:Core/Src/main.c ****     CAN_Send_Request(CAN_FUEL_LEVEL_ID);
- 269:Core/Src/main.c ****     CAN_Send_Request(CAN_ENGINE_OIL_TEMP_ID);
- 270:Core/Src/main.c ****   }
- 271:Core/Src/main.c **** }
- 601              		.loc 1 271 1 view .LVU139
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 20
+ 632 0000 10B5     		push	{r4, lr}
+ 633              	.LCFI17:
+ 634              		.cfi_def_cfa_offset 8
+ 635              		.cfi_offset 4, -8
+ 636              		.cfi_offset 14, -4
+ 637 0002 9CB0     		sub	sp, sp, #112
+ 638              	.LCFI18:
+ 639              		.cfi_def_cfa_offset 120
+ 239:Core/Src/main.c ****   char response[100];
+ 640              		.loc 1 239 3 view .LVU137
+ 240:Core/Src/main.c ****   char checkCommand[] = "AT+NAME?\r\n";
+ 641              		.loc 1 240 3 view .LVU138
+ 642              		.loc 1 240 8 is_stmt 0 view .LVU139
+ 643 0004 104A     		ldr	r2, .L51
+ 644 0006 6B46     		mov	r3, sp
+ 645 0008 07CA     		ldm	r2, {r0, r1, r2}
+ 646 000a 03C3     		stmia	r3!, {r0, r1}
+ 647 000c 23F8022B 		strh	r2, [r3], #2	@ movhi
+ 648 0010 120C     		lsrs	r2, r2, #16
+ 649 0012 1A70     		strb	r2, [r3]
+ 241:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)checkCommand, strlen(checkCommand), HAL_MAX_DELAY);
+ 650              		.loc 1 241 3 is_stmt 1 view .LVU140
+ 651              		.loc 1 241 55 is_stmt 0 view .LVU141
+ 652 0014 6846     		mov	r0, sp
+ 653 0016 FFF7FEFF 		bl	strlen
+ 654              	.LVL23:
+ 655              		.loc 1 241 3 discriminator 1 view .LVU142
+ 656 001a 0C4C     		ldr	r4, .L51+4
+ 657 001c 4FF0FF33 		mov	r3, #-1
+ 658 0020 82B2     		uxth	r2, r0
+ 659 0022 6946     		mov	r1, sp
+ 660 0024 2046     		mov	r0, r4
+ 661 0026 FFF7FEFF 		bl	HAL_UART_Transmit
+ 662              	.LVL24:
+ 242:Core/Src/main.c ****   HAL_UART_Receive(&huart2, (uint8_t *)response, sizeof(response), HAL_MAX_DELAY);
+ 663              		.loc 1 242 3 is_stmt 1 view .LVU143
+ 664 002a 4FF0FF33 		mov	r3, #-1
+ 665 002e 6422     		movs	r2, #100
+ 666 0030 03A9     		add	r1, sp, #12
+ 667 0032 2046     		mov	r0, r4
+ 668 0034 FFF7FEFF 		bl	HAL_UART_Receive
+ 669              	.LVL25:
+ 243:Core/Src/main.c **** 
+ 244:Core/Src/main.c ****   if (strstr(response, "F103_BT") != NULL)
+ 670              		.loc 1 244 3 view .LVU144
+ 671              		.loc 1 244 7 is_stmt 0 view .LVU145
+ 672 0038 0549     		ldr	r1, .L51+8
+ 673 003a 03A8     		add	r0, sp, #12
+ 674 003c FFF7FEFF 		bl	strstr
+ 675              	.LVL26:
+ 676              		.loc 1 244 6 discriminator 1 view .LVU146
+ 677 0040 00B1     		cbz	r0, .L48
+ 245:Core/Src/main.c ****   {
+ 246:Core/Src/main.c ****     return 1;
+ 678              		.loc 1 246 12 view .LVU147
+ 679 0042 0120     		movs	r0, #1
+ 680              	.L48:
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 21
 
 
- 602 0048 08BD     		pop	{r3, pc}
- 603              	.L46:
- 246:Core/Src/main.c ****       break;
- 604              		.loc 1 246 7 is_stmt 1 view .LVU140
- 605 004a 0D20     		movs	r0, #13
- 606 004c FFF7FEFF 		bl	CAN_Send_Request
- 607              	.LVL18:
- 247:Core/Src/main.c ****     case 2:
- 608              		.loc 1 247 7 view .LVU141
- 609 0050 F2E7     		b	.L42
- 610              	.L45:
- 249:Core/Src/main.c ****       break;
- 611              		.loc 1 249 7 view .LVU142
- 612 0052 1120     		movs	r0, #17
- 613 0054 FFF7FEFF 		bl	CAN_Send_Request
- 614              	.LVL19:
- 250:Core/Src/main.c ****     case 3:
- 615              		.loc 1 250 7 view .LVU143
- 616 0058 EEE7     		b	.L42
- 617              	.L43:
- 252:Core/Src/main.c ****       break;
- 618              		.loc 1 252 7 view .LVU144
- 619 005a 5A20     		movs	r0, #90
- 620 005c FFF7FEFF 		bl	CAN_Send_Request
- 621              	.LVL20:
- 253:Core/Src/main.c ****     }
- 622              		.loc 1 253 7 view .LVU145
- 623 0060 EAE7     		b	.L42
- 624              	.L52:
- 259:Core/Src/main.c ****     CAN_Send_Request(CAN_FUEL_PRESSURE_ID);
- 625              		.loc 1 259 5 view .LVU146
- 259:Core/Src/main.c ****     CAN_Send_Request(CAN_FUEL_PRESSURE_ID);
- 626              		.loc 1 259 25 is_stmt 0 view .LVU147
- 627 0062 0D4B     		ldr	r3, .L54+8
- 628 0064 0022     		movs	r2, #0
- 629 0066 1A70     		strb	r2, [r3]
- 260:Core/Src/main.c ****     CAN_Send_Request(CAN_ENTER_AIR_TEMP_ID);
- 630              		.loc 1 260 5 is_stmt 1 view .LVU148
- 631 0068 0A20     		movs	r0, #10
- 632 006a FFF7FEFF 		bl	CAN_Send_Request
- 633              	.LVL21:
- 261:Core/Src/main.c ****   }
- 634              		.loc 1 261 5 view .LVU149
- 635 006e 0F20     		movs	r0, #15
- 636 0070 FFF7FEFF 		bl	CAN_Send_Request
- 637              	.LVL22:
- 638 0074 E4E7     		b	.L48
- 639              	.L53:
- 266:Core/Src/main.c ****     CAN_Send_Request(CAN_COOLANT_TEMP_ID);
- 640              		.loc 1 266 5 view .LVU150
- 266:Core/Src/main.c ****     CAN_Send_Request(CAN_COOLANT_TEMP_ID);
- 641              		.loc 1 266 22 is_stmt 0 view .LVU151
- 642 0076 094B     		ldr	r3, .L54+12
- 643 0078 0022     		movs	r2, #0
- 644 007a 1A70     		strb	r2, [r3]
- 267:Core/Src/main.c ****     CAN_Send_Request(CAN_FUEL_LEVEL_ID);
- 645              		.loc 1 267 5 is_stmt 1 view .LVU152
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 21
+ 247:Core/Src/main.c ****   }
+ 248:Core/Src/main.c **** 
+ 249:Core/Src/main.c ****   return 0;
+ 250:Core/Src/main.c **** }...
+ 681              		.loc 1 250 1 view .LVU148
+ 682 0044 1CB0     		add	sp, sp, #112
+ 683              	.LCFI19:
+ 684              		.cfi_def_cfa_offset 8
+ 685              		@ sp needed
+ 686 0046 10BD     		pop	{r4, pc}
+ 687              	.L52:
+ 688              		.align	2
+ 689              	.L51:
+ 690 0048 08000000 		.word	.LC8
+ 691 004c 00000000 		.word	huart2
+ 692 0050 00000000 		.word	.LC9
+ 693              		.cfi_endproc
+ 694              	.LFE75:
+ 696              		.section	.rodata.main.str1.4,"aMS",%progbits,1
+ 697              		.align	2
+ 698              	.LC10:
+ 699 0000 53746172 		.ascii	"Starting peripheral initialization.\015\012\000"
+ 699      74696E67 
+ 699      20706572 
+ 699      69706865 
+ 699      72616C20 
+ 700 0026 0000     		.align	2
+ 701              	.LC11:
+ 702 0028 456E7465 		.ascii	"Entering main loop.\015\012\000"
+ 702      72696E67 
+ 702      206D6169 
+ 702      6E206C6F 
+ 702      6F702E0D 
+ 703 003e 0000     		.align	2
+ 704              	.LC12:
+ 705 0040 456E6769 		.ascii	"Engine RPM: %d\015\012\000"
+ 705      6E652052 
+ 705      504D3A20 
+ 705      25640D0A 
+ 705      00
+ 706              		.section	.text.main,"ax",%progbits
+ 707              		.align	1
+ 708              		.global	main
+ 709              		.syntax unified
+ 710              		.thumb
+ 711              		.thumb_func
+ 713              	main:
+ 714              	.LFB68:
+  44:Core/Src/main.c **** {
+ 715              		.loc 1 44 1 is_stmt 1 view -0
+ 716              		.cfi_startproc
+ 717              		@ Volatile: function does not return.
+ 718              		@ args = 0, pretend = 0, frame = 104
+ 719              		@ frame_needed = 0, uses_anonymous_args = 0
+ 720 0000 00B5     		push	{lr}
+ 721              	.LCFI20:
+ 722              		.cfi_def_cfa_offset 4
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 22
 
 
- 646 007c 0520     		movs	r0, #5
- 647 007e FFF7FEFF 		bl	CAN_Send_Request
- 648              	.LVL23:
- 268:Core/Src/main.c ****     CAN_Send_Request(CAN_ENGINE_OIL_TEMP_ID);
- 649              		.loc 1 268 5 view .LVU153
- 650 0082 2F20     		movs	r0, #47
- 651 0084 FFF7FEFF 		bl	CAN_Send_Request
- 652              	.LVL24:
- 269:Core/Src/main.c ****   }
- 653              		.loc 1 269 5 view .LVU154
- 654 0088 5C20     		movs	r0, #92
- 655 008a FFF7FEFF 		bl	CAN_Send_Request
- 656              	.LVL25:
- 657              		.loc 1 271 1 is_stmt 0 view .LVU155
- 658 008e DBE7     		b	.L41
- 659              	.L55:
- 660              		.align	2
- 661              	.L54:
- 662 0090 00000000 		.word	htim2
- 663 0094 00000000 		.word	high_freq_counter.2
- 664 0098 00000000 		.word	middle_freq_counter.1
- 665 009c 00000000 		.word	low_freq_counter.0
- 666              		.cfi_endproc
- 667              	.LFE74:
- 669              		.section	.text.HM10_Configure,"ax",%progbits
- 670              		.align	1
- 671              		.global	HM10_Configure
- 672              		.syntax unified
- 673              		.thumb
- 674              		.thumb_func
- 676              	HM10_Configure:
- 677              	.LFB75:
- 272:Core/Src/main.c **** 
- 273:Core/Src/main.c **** void HM10_Configure(void)
- 274:Core/Src/main.c **** {
- 678              		.loc 1 274 1 is_stmt 1 view -0
- 679              		.cfi_startproc
- 680              		@ args = 0, pretend = 0, frame = 24
- 681              		@ frame_needed = 0, uses_anonymous_args = 0
- 682 0000 30B5     		push	{r4, r5, lr}
- 683              	.LCFI15:
- 684              		.cfi_def_cfa_offset 12
- 685              		.cfi_offset 4, -12
- 686              		.cfi_offset 5, -8
- 687              		.cfi_offset 14, -4
- 688 0002 87B0     		sub	sp, sp, #28
- 689              	.LCFI16:
- 690              		.cfi_def_cfa_offset 40
- 275:Core/Src/main.c ****   char *atCommands[] = {
- 691              		.loc 1 275 3 view .LVU157
- 692              		.loc 1 275 9 is_stmt 0 view .LVU158
- 693 0004 01AC     		add	r4, sp, #4
- 694 0006 114D     		ldr	r5, .L60
- 695 0008 0FCD     		ldmia	r5!, {r0, r1, r2, r3}
- 696 000a 0FC4     		stmia	r4!, {r0, r1, r2, r3}
- 697 000c 2B68     		ldr	r3, [r5]
- 698 000e 2360     		str	r3, [r4]
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 22
+ 723              		.cfi_offset 14, -4
+ 724 0002 9BB0     		sub	sp, sp, #108
+ 725              	.LCFI21:
+ 726              		.cfi_def_cfa_offset 112
+  45:Core/Src/main.c ****   HAL_Init();
+ 727              		.loc 1 45 3 view .LVU150
+ 728 0004 FFF7FEFF 		bl	HAL_Init
+ 729              	.LVL27:
+  47:Core/Src/main.c ****   char msg[100];
+ 730              		.loc 1 47 3 view .LVU151
+  49:Core/Src/main.c ****   SystemClock_Config();
+ 731              		.loc 1 49 3 view .LVU152
+ 732 0008 FFF7FEFF 		bl	SystemClock_Config
+ 733              	.LVL28:
+  51:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Starting peripheral initialization.\r\n");
+ 734              		.loc 1 51 3 view .LVU153
+ 735 000c 0DF1040C 		add	ip, sp, #4
+ 736 0010 334C     		ldr	r4, .L63
+ 737 0012 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 738 0014 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 739 0018 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 740 001a ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 741 001e 94E80300 		ldm	r4, {r0, r1}
+ 742 0022 4CF8040B 		str	r0, [ip], #4
+ 743 0026 ACF80010 		strh	r1, [ip]	@ movhi
+  52:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 744              		.loc 1 52 3 view .LVU154
+  52:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 745              		.loc 1 52 46 is_stmt 0 view .LVU155
+ 746 002a 01A8     		add	r0, sp, #4
+ 747 002c FFF7FEFF 		bl	strlen
+ 748              	.LVL29:
+  52:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 749              		.loc 1 52 3 discriminator 1 view .LVU156
+ 750 0030 2C4C     		ldr	r4, .L63+4
+ 751 0032 4FF0FF33 		mov	r3, #-1
+ 752 0036 82B2     		uxth	r2, r0
+ 753 0038 01A9     		add	r1, sp, #4
+ 754 003a 2046     		mov	r0, r4
+ 755 003c FFF7FEFF 		bl	HAL_UART_Transmit
+ 756              	.LVL30:
+  54:Core/Src/main.c ****   MX_GPIO_Init();
+ 757              		.loc 1 54 3 is_stmt 1 view .LVU157
+ 758 0040 FFF7FEFF 		bl	MX_GPIO_Init
+ 759              	.LVL31:
+  55:Core/Src/main.c ****   MX_CAN_Init();
+ 760              		.loc 1 55 3 view .LVU158
+ 761 0044 FFF7FEFF 		bl	MX_CAN_Init
+ 762              	.LVL32:
+  56:Core/Src/main.c ****   MX_TIM2_Init();
+ 763              		.loc 1 56 3 view .LVU159
+ 764 0048 FFF7FEFF 		bl	MX_TIM2_Init
+ 765              	.LVL33:
+  57:Core/Src/main.c ****   MX_USART2_UART_Init();
+ 766              		.loc 1 57 3 view .LVU160
+ 767 004c FFF7FEFF 		bl	MX_USART2_UART_Init
+ 768              	.LVL34:
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 23
 
 
- 276:Core/Src/main.c ****       "AT\r\n",
- 277:Core/Src/main.c ****       "AT+ROLE0\r\n",
- 278:Core/Src/main.c ****       "AT+NAMEF103_BT\r\n",
- 279:Core/Src/main.c ****       "AT+BAUD4\r\n",
- 280:Core/Src/main.c ****       "AT+RESET\r\n"};
- 281:Core/Src/main.c **** 
- 282:Core/Src/main.c ****   for (int i = 0; i < 5; i++)
- 699              		.loc 1 282 3 is_stmt 1 view .LVU159
- 700              	.LBB6:
- 701              		.loc 1 282 8 view .LVU160
- 702              	.LVL26:
- 703              		.loc 1 282 12 is_stmt 0 view .LVU161
- 704 0010 0024     		movs	r4, #0
- 705              		.loc 1 282 3 view .LVU162
- 706 0012 13E0     		b	.L57
- 707              	.LVL27:
- 708              	.L58:
- 283:Core/Src/main.c ****   {
- 284:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)atCommands[i], strlen(atCommands[i]), HAL_MAX_DELAY);
- 709              		.loc 1 284 5 is_stmt 1 view .LVU163
- 710              		.loc 1 284 53 is_stmt 0 view .LVU164
- 711 0014 06AB     		add	r3, sp, #24
- 712 0016 03EB8403 		add	r3, r3, r4, lsl #2
- 713 001a 53F8145C 		ldr	r5, [r3, #-20]
- 714              		.loc 1 284 58 view .LVU165
- 715 001e 2846     		mov	r0, r5
- 716 0020 FFF7FEFF 		bl	strlen
- 717              	.LVL28:
- 718              		.loc 1 284 5 discriminator 1 view .LVU166
- 719 0024 4FF0FF33 		mov	r3, #-1
- 720 0028 82B2     		uxth	r2, r0
- 721 002a 2946     		mov	r1, r5
- 722 002c 0848     		ldr	r0, .L60+4
- 723 002e FFF7FEFF 		bl	HAL_UART_Transmit
- 724              	.LVL29:
- 285:Core/Src/main.c ****     HAL_Delay(1000);
- 725              		.loc 1 285 5 is_stmt 1 view .LVU167
- 726 0032 4FF47A70 		mov	r0, #1000
- 727 0036 FFF7FEFF 		bl	HAL_Delay
- 728              	.LVL30:
- 282:Core/Src/main.c ****   {
- 729              		.loc 1 282 27 discriminator 3 view .LVU168
- 730 003a 0134     		adds	r4, r4, #1
- 731              	.LVL31:
- 732              	.L57:
- 282:Core/Src/main.c ****   {
- 733              		.loc 1 282 21 discriminator 1 view .LVU169
- 734 003c 042C     		cmp	r4, #4
- 735 003e E9DD     		ble	.L58
- 736              	.LBE6:
- 286:Core/Src/main.c ****   }
- 287:Core/Src/main.c **** 
- 288:Core/Src/main.c ****   hm10_configured = 1;
- 737              		.loc 1 288 3 view .LVU170
- 738              		.loc 1 288 19 is_stmt 0 view .LVU171
- 739 0040 044B     		ldr	r3, .L60+8
- 740 0042 0122     		movs	r2, #1
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 23
+  59:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Entering main loop.\r\n");
+ 769              		.loc 1 59 3 view .LVU161
+ 770 0050 0DF1040C 		add	ip, sp, #4
+ 771 0054 244D     		ldr	r5, .L63+8
+ 772 0056 0FCD     		ldmia	r5!, {r0, r1, r2, r3}
+ 773 0058 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 774 005c 95E80300 		ldm	r5, {r0, r1}
+ 775 0060 4CF8040B 		str	r0, [ip], #4
+ 776 0064 ACF80010 		strh	r1, [ip]	@ movhi
+  60:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 777              		.loc 1 60 3 view .LVU162
+  60:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 778              		.loc 1 60 46 is_stmt 0 view .LVU163
+ 779 0068 01A8     		add	r0, sp, #4
+ 780 006a FFF7FEFF 		bl	strlen
+ 781              	.LVL35:
+  60:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 782              		.loc 1 60 3 discriminator 1 view .LVU164
+ 783 006e 4FF0FF33 		mov	r3, #-1
+ 784 0072 82B2     		uxth	r2, r0
+ 785 0074 01A9     		add	r1, sp, #4
+ 786 0076 2046     		mov	r0, r4
+ 787 0078 FFF7FEFF 		bl	HAL_UART_Transmit
+ 788              	.LVL36:
+  62:Core/Src/main.c ****   if (!HM10_Check_Configuration())
+ 789              		.loc 1 62 3 is_stmt 1 view .LVU165
+  62:Core/Src/main.c ****   if (!HM10_Check_Configuration())
+ 790              		.loc 1 62 8 is_stmt 0 view .LVU166
+ 791 007c FFF7FEFF 		bl	HM10_Check_Configuration
+ 792              	.LVL37:
+  62:Core/Src/main.c ****   if (!HM10_Check_Configuration())
+ 793              		.loc 1 62 6 discriminator 1 view .LVU167
+ 794 0080 88B1     		cbz	r0, .L61
+  68:Core/Src/main.c ****     hm10_configured = 1;
+ 795              		.loc 1 68 5 is_stmt 1 view .LVU168
+  68:Core/Src/main.c ****     hm10_configured = 1;
+ 796              		.loc 1 68 21 is_stmt 0 view .LVU169
+ 797 0082 1A4B     		ldr	r3, .L63+12
+ 798 0084 0122     		movs	r2, #1
+ 799 0086 1A70     		strb	r2, [r3]
+ 800              	.L57:
+  71:Core/Src/main.c ****   while (!hm10_configured)
+ 801              		.loc 1 71 10 is_stmt 1 view .LVU170
+ 802 0088 184B     		ldr	r3, .L63+12
+ 803 008a 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 804 008c 73B9     		cbnz	r3, .L62
+  73:Core/Src/main.c ****     HAL_Delay(1000);
+ 805              		.loc 1 73 5 view .LVU171
+ 806 008e 4FF47A70 		mov	r0, #1000
+ 807 0092 FFF7FEFF 		bl	HAL_Delay
+ 808              	.LVL38:
+  74:Core/Src/main.c ****     if (HM10_Check_Configuration())
+ 809              		.loc 1 74 5 view .LVU172
+  74:Core/Src/main.c ****     if (HM10_Check_Configuration())
+ 810              		.loc 1 74 9 is_stmt 0 view .LVU173
+ 811 0096 FFF7FEFF 		bl	HM10_Check_Configuration
+ 812              	.LVL39:
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 24
 
 
- 741 0044 1A70     		strb	r2, [r3]
- 289:Core/Src/main.c **** }
- 742              		.loc 1 289 1 view .LVU172
- 743 0046 07B0     		add	sp, sp, #28
- 744              	.LCFI17:
- 745              		.cfi_def_cfa_offset 12
- 746              		@ sp needed
- 747 0048 30BD     		pop	{r4, r5, pc}
- 748              	.LVL32:
- 749              	.L61:
- 750              		.loc 1 289 1 view .LVU173
- 751 004a 00BF     		.align	2
- 752              	.L60:
- 753 004c 00000000 		.word	.LANCHOR0
- 754 0050 00000000 		.word	huart2
- 755 0054 00000000 		.word	hm10_configured
- 756              		.cfi_endproc
- 757              	.LFE75:
- 759              		.section	.rodata.HM10_Check_Configuration.str1.4,"aMS",%progbits,1
- 760              		.align	2
- 761              	.LC9:
- 762 0000 46313033 		.ascii	"F103_BT\000"
- 762      5F425400 
- 763              		.align	2
- 764              	.LC8:
- 765 0008 41542B4E 		.ascii	"AT+NAME?\015\012\000"
- 765      414D453F 
- 765      0D0A00
- 766              		.section	.text.HM10_Check_Configuration,"ax",%progbits
- 767              		.align	1
- 768              		.global	HM10_Check_Configuration
- 769              		.syntax unified
- 770              		.thumb
- 771              		.thumb_func
- 773              	HM10_Check_Configuration:
- 774              	.LFB76:
- 290:Core/Src/main.c **** 
- 291:Core/Src/main.c **** uint8_t HM10_Check_Configuration(void)
- 292:Core/Src/main.c **** {
- 775              		.loc 1 292 1 is_stmt 1 view -0
- 776              		.cfi_startproc
- 777              		@ args = 0, pretend = 0, frame = 112
- 778              		@ frame_needed = 0, uses_anonymous_args = 0
- 779 0000 10B5     		push	{r4, lr}
- 780              	.LCFI18:
- 781              		.cfi_def_cfa_offset 8
- 782              		.cfi_offset 4, -8
- 783              		.cfi_offset 14, -4
- 784 0002 9CB0     		sub	sp, sp, #112
- 785              	.LCFI19:
- 786              		.cfi_def_cfa_offset 120
- 293:Core/Src/main.c ****   char response[100];
- 787              		.loc 1 293 3 view .LVU175
- 294:Core/Src/main.c ****   char checkCommand[] = "AT+NAME?\r\n";
- 788              		.loc 1 294 3 view .LVU176
- 789              		.loc 1 294 8 is_stmt 0 view .LVU177
- 790 0004 104A     		ldr	r2, .L66
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 24
+  74:Core/Src/main.c ****     if (HM10_Check_Configuration())
+ 813              		.loc 1 74 8 discriminator 1 view .LVU174
+ 814 009a 0028     		cmp	r0, #0
+ 815 009c F4D0     		beq	.L57
+  76:Core/Src/main.c ****       hm10_configured = 1;
+ 816              		.loc 1 76 7 is_stmt 1 view .LVU175
+  76:Core/Src/main.c ****       hm10_configured = 1;
+ 817              		.loc 1 76 23 is_stmt 0 view .LVU176
+ 818 009e 134B     		ldr	r3, .L63+12
+ 819 00a0 0122     		movs	r2, #1
+ 820 00a2 1A70     		strb	r2, [r3]
+ 821 00a4 F0E7     		b	.L57
+ 822              	.L61:
+  64:Core/Src/main.c ****     HM10_Configure();
+ 823              		.loc 1 64 5 is_stmt 1 view .LVU177
+ 824 00a6 FFF7FEFF 		bl	HM10_Configure
+ 825              	.LVL40:
+ 826 00aa EDE7     		b	.L57
+ 827              	.L62:
+  80:Core/Src/main.c ****   HAL_TIM_Base_Start_IT(&htim2); // Start TIM2 with interrupt
+ 828              		.loc 1 80 3 view .LVU178
+ 829 00ac 1048     		ldr	r0, .L63+16
+ 830 00ae FFF7FEFF 		bl	HAL_TIM_Base_Start_IT
+ 831              	.LVL41:
+ 832              	.L59:
+  82:Core/Src/main.c ****   while (1)
+ 833              		.loc 1 82 3 view .LVU179
+  84:Core/Src/main.c ****     snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
+ 834              		.loc 1 84 5 view .LVU180
+ 835 00b2 104B     		ldr	r3, .L63+20
+ 836 00b4 1B88     		ldrh	r3, [r3]
+ 837 00b6 9BB2     		uxth	r3, r3
+ 838 00b8 0F4A     		ldr	r2, .L63+24
+ 839 00ba 6421     		movs	r1, #100
+ 840 00bc 01A8     		add	r0, sp, #4
+ 841 00be FFF7FEFF 		bl	snprintf
+ 842              	.LVL42:
+  85:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 843              		.loc 1 85 5 view .LVU181
+  85:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 844              		.loc 1 85 48 is_stmt 0 view .LVU182
+ 845 00c2 01A8     		add	r0, sp, #4
+ 846 00c4 FFF7FEFF 		bl	strlen
+ 847              	.LVL43:
+  85:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+ 848              		.loc 1 85 5 discriminator 1 view .LVU183
+ 849 00c8 4FF0FF33 		mov	r3, #-1
+ 850 00cc 82B2     		uxth	r2, r0
+ 851 00ce 01A9     		add	r1, sp, #4
+ 852 00d0 0448     		ldr	r0, .L63+4
+ 853 00d2 FFF7FEFF 		bl	HAL_UART_Transmit
+ 854              	.LVL44:
+  86:Core/Src/main.c ****     HAL_Delay(1000); // Delay for 1 second
+ 855              		.loc 1 86 5 is_stmt 1 discriminator 1 view .LVU184
+ 856 00d6 4FF47A70 		mov	r0, #1000
+ 857 00da FFF7FEFF 		bl	HAL_Delay
+ 858              	.LVL45:
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 25
 
 
- 791 0006 6B46     		mov	r3, sp
- 792 0008 07CA     		ldm	r2, {r0, r1, r2}
- 793 000a 03C3     		stmia	r3!, {r0, r1}
- 794 000c 23F8022B 		strh	r2, [r3], #2	@ movhi
- 795 0010 120C     		lsrs	r2, r2, #16
- 796 0012 1A70     		strb	r2, [r3]
- 295:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)checkCommand, strlen(checkCommand), HAL_MAX_DELAY);
- 797              		.loc 1 295 3 is_stmt 1 view .LVU178
- 798              		.loc 1 295 55 is_stmt 0 view .LVU179
- 799 0014 6846     		mov	r0, sp
- 800 0016 FFF7FEFF 		bl	strlen
- 801              	.LVL33:
- 802              		.loc 1 295 3 discriminator 1 view .LVU180
- 803 001a 0C4C     		ldr	r4, .L66+4
- 804 001c 4FF0FF33 		mov	r3, #-1
- 805 0020 82B2     		uxth	r2, r0
- 806 0022 6946     		mov	r1, sp
- 807 0024 2046     		mov	r0, r4
- 808 0026 FFF7FEFF 		bl	HAL_UART_Transmit
- 809              	.LVL34:
- 296:Core/Src/main.c ****   HAL_UART_Receive(&huart2, (uint8_t *)response, sizeof(response), HAL_MAX_DELAY);
- 810              		.loc 1 296 3 is_stmt 1 view .LVU181
- 811 002a 4FF0FF33 		mov	r3, #-1
- 812 002e 6422     		movs	r2, #100
- 813 0030 03A9     		add	r1, sp, #12
- 814 0032 2046     		mov	r0, r4
- 815 0034 FFF7FEFF 		bl	HAL_UART_Receive
- 816              	.LVL35:
- 297:Core/Src/main.c **** 
- 298:Core/Src/main.c ****   if (strstr(response, "F103_BT") != NULL)
- 817              		.loc 1 298 3 view .LVU182
- 818              		.loc 1 298 7 is_stmt 0 view .LVU183
- 819 0038 0549     		ldr	r1, .L66+8
- 820 003a 03A8     		add	r0, sp, #12
- 821 003c FFF7FEFF 		bl	strstr
- 822              	.LVL36:
- 823              		.loc 1 298 6 discriminator 1 view .LVU184
- 824 0040 00B1     		cbz	r0, .L63
- 299:Core/Src/main.c ****   {
- 300:Core/Src/main.c ****     return 1;
- 825              		.loc 1 300 12 view .LVU185
- 826 0042 0120     		movs	r0, #1
- 827              	.L63:
- 301:Core/Src/main.c ****   }
- 302:Core/Src/main.c **** 
- 303:Core/Src/main.c ****   return 0;
- 304:Core/Src/main.c **** }...
- 828              		.loc 1 304 1 view .LVU186
- 829 0044 1CB0     		add	sp, sp, #112
- 830              	.LCFI20:
- 831              		.cfi_def_cfa_offset 8
- 832              		@ sp needed
- 833 0046 10BD     		pop	{r4, pc}
- 834              	.L67:
- 835              		.align	2
- 836              	.L66:
- 837 0048 08000000 		.word	.LC8
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 25
+  82:Core/Src/main.c ****   while (1)
+ 859              		.loc 1 82 9 view .LVU185
+ 860 00de E8E7     		b	.L59
+ 861              	.L64:
+ 862              		.align	2
+ 863              	.L63:
+ 864 00e0 00000000 		.word	.LC10
+ 865 00e4 00000000 		.word	huart2
+ 866 00e8 28000000 		.word	.LC11
+ 867 00ec 00000000 		.word	hm10_configured
+ 868 00f0 00000000 		.word	htim2
+ 869 00f4 00000000 		.word	engine_rpm
+ 870 00f8 40000000 		.word	.LC12
+ 871              		.cfi_endproc
+ 872              	.LFE68:
+ 874              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 875              		.align	2
+ 876              	.LC0:
+ 877 0000 41540D0A 		.ascii	"AT\015\012\000"
+ 877      00
+ 878 0005 000000   		.align	2
+ 879              	.LC1:
+ 880 0008 41542B52 		.ascii	"AT+ROLE0\015\012\000"
+ 880      4F4C4530 
+ 880      0D0A00
+ 881 0013 00       		.align	2
+ 882              	.LC2:
+ 883 0014 41542B4E 		.ascii	"AT+NAMEF103_BT\015\012\000"
+ 883      414D4546 
+ 883      3130335F 
+ 883      42540D0A 
+ 883      00
+ 884 0025 000000   		.align	2
+ 885              	.LC3:
+ 886 0028 41542B42 		.ascii	"AT+BAUD4\015\012\000"
+ 886      41554434 
+ 886      0D0A00
+ 887 0033 00       		.align	2
+ 888              	.LC4:
+ 889 0034 41542B52 		.ascii	"AT+RESET\015\012\000"
+ 889      45534554 
+ 889      0D0A00
+ 890              		.global	hm10_configured
+ 891              		.section	.bss.hm10_configured,"aw",%nobits
+ 894              	hm10_configured:
+ 895 0000 00       		.space	1
+ 896              		.global	engine_oil_temp
+ 897              		.section	.bss.engine_oil_temp,"aw",%nobits
+ 900              	engine_oil_temp:
+ 901 0000 00       		.space	1
+ 902              		.global	fuel_level
+ 903              		.section	.bss.fuel_level,"aw",%nobits
+ 906              	fuel_level:
+ 907 0000 00       		.space	1
+ 908              		.global	coolant_temp
+ 909              		.section	.bss.coolant_temp,"aw",%nobits
+ 912              	coolant_temp:
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 26
 
 
- 838 004c 00000000 		.word	huart2
- 839 0050 00000000 		.word	.LC9
- 840              		.cfi_endproc
- 841              	.LFE76:
- 843              		.section	.rodata.main.str1.4,"aMS",%progbits,1
- 844              		.align	2
- 845              	.LC10:
- 846 0000 53746172 		.ascii	"Starting peripheral initialization.\015\012\000"
- 846      74696E67 
- 846      20706572 
- 846      69706865 
- 846      72616C20 
- 847 0026 0000     		.align	2
- 848              	.LC11:
- 849 0028 456E7465 		.ascii	"Entering main loop.\015\012\000"
- 849      72696E67 
- 849      206D6169 
- 849      6E206C6F 
- 849      6F702E0D 
- 850 003e 0000     		.align	2
- 851              	.LC12:
- 852 0040 456E6769 		.ascii	"Engine RPM: %d\015\012\000"
- 852      6E652052 
- 852      504D3A20 
- 852      25640D0A 
- 852      00
- 853              		.section	.text.main,"ax",%progbits
- 854              		.align	1
- 855              		.global	main
- 856              		.syntax unified
- 857              		.thumb
- 858              		.thumb_func
- 860              	main:
- 861              	.LFB68:
-  53:Core/Src/main.c **** {
- 862              		.loc 1 53 1 is_stmt 1 view -0
- 863              		.cfi_startproc
- 864              		@ Volatile: function does not return.
- 865              		@ args = 0, pretend = 0, frame = 104
- 866              		@ frame_needed = 0, uses_anonymous_args = 0
- 867 0000 00B5     		push	{lr}
- 868              	.LCFI21:
- 869              		.cfi_def_cfa_offset 4
- 870              		.cfi_offset 14, -4
- 871 0002 9BB0     		sub	sp, sp, #108
- 872              	.LCFI22:
- 873              		.cfi_def_cfa_offset 112
-  54:Core/Src/main.c ****   HAL_Init();
- 874              		.loc 1 54 3 view .LVU188
- 875 0004 FFF7FEFF 		bl	HAL_Init
- 876              	.LVL37:
-  56:Core/Src/main.c ****   char msg[100];
- 877              		.loc 1 56 3 view .LVU189
-  58:Core/Src/main.c ****   SystemClock_Config();
- 878              		.loc 1 58 3 view .LVU190
- 879 0008 FFF7FEFF 		bl	SystemClock_Config
- 880              	.LVL38:
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 26
+ 913 0000 00       		.space	1
+ 914              		.global	enter_air_temp
+ 915              		.section	.bss.enter_air_temp,"aw",%nobits
+ 918              	enter_air_temp:
+ 919 0000 00       		.space	1
+ 920              		.global	fuel_pressure
+ 921              		.section	.bss.fuel_pressure,"aw",%nobits
+ 924              	fuel_pressure:
+ 925 0000 00       		.space	1
+ 926              		.global	relative_accel_pedal_pos
+ 927              		.section	.bss.relative_accel_pedal_pos,"aw",%nobits
+ 930              	relative_accel_pedal_pos:
+ 931 0000 00       		.space	1
+ 932              		.global	throttle_pos
+ 933              		.section	.bss.throttle_pos,"aw",%nobits
+ 936              	throttle_pos:
+ 937 0000 00       		.space	1
+ 938              		.global	vehicle_speed
+ 939              		.section	.bss.vehicle_speed,"aw",%nobits
+ 942              	vehicle_speed:
+ 943 0000 00       		.space	1
+ 944              		.global	engine_rpm
+ 945              		.section	.bss.engine_rpm,"aw",%nobits
+ 946              		.align	1
+ 949              	engine_rpm:
+ 950 0000 0000     		.space	2
+ 951              		.section	.rodata
+ 952              		.align	2
+ 953              		.set	.LANCHOR0,. + 0
+ 954              	.LC7:
+ 955 0000 00000000 		.word	.LC0
+ 956 0004 08000000 		.word	.LC1
+ 957 0008 14000000 		.word	.LC2
+ 958 000c 28000000 		.word	.LC3
+ 959 0010 34000000 		.word	.LC4
+ 960              		.text
+ 961              	.Letext0:
+ 962              		.file 3 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/arm-none-eabi/include/machine/_defa
+ 963              		.file 4 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
+ 964              		.file 5 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h"
+ 965              		.file 6 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h"
+ 966              		.file 7 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/lib/gcc/arm-none-eabi/13.3.1/includ
+ 967              		.file 8 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_def.h"
+ 968              		.file 9 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h"
+ 969              		.file 10 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc_ex.h"
+ 970              		.file 11 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_dma.h"
+ 971              		.file 12 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_can.h"
+ 972              		.file 13 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h"
+ 973              		.file 14 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h"
+ 974              		.file 15 "Core/Inc/can.h"
+ 975              		.file 16 "Core/Inc/tim.h"
+ 976              		.file 17 "Core/Inc/usart.h"
+ 977              		.file 18 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/arm-none-eabi/include/string.h"
+ 978              		.file 19 "Core/Inc/gpio.h"
+ 979              		.file 20 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/arm-none-eabi/include/stdio.h"
+ 980              		.file 21 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h"
+ 981              		.file 22 "<built-in>"
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 27
 
 
-  60:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Starting peripheral initialization.\r\n");
- 881              		.loc 1 60 3 view .LVU191
- 882 000c 0DF1040C 		add	ip, sp, #4
- 883 0010 334C     		ldr	r4, .L78
- 884 0012 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
- 885 0014 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
- 886 0018 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
- 887 001a ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
- 888 001e 94E80300 		ldm	r4, {r0, r1}
- 889 0022 4CF8040B 		str	r0, [ip], #4
- 890 0026 ACF80010 		strh	r1, [ip]	@ movhi
-  61:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 891              		.loc 1 61 3 view .LVU192
-  61:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 892              		.loc 1 61 46 is_stmt 0 view .LVU193
- 893 002a 01A8     		add	r0, sp, #4
- 894 002c FFF7FEFF 		bl	strlen
- 895              	.LVL39:
-  61:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 896              		.loc 1 61 3 discriminator 1 view .LVU194
- 897 0030 2C4C     		ldr	r4, .L78+4
- 898 0032 4FF0FF33 		mov	r3, #-1
- 899 0036 82B2     		uxth	r2, r0
- 900 0038 01A9     		add	r1, sp, #4
- 901 003a 2046     		mov	r0, r4
- 902 003c FFF7FEFF 		bl	HAL_UART_Transmit
- 903              	.LVL40:
-  63:Core/Src/main.c ****   MX_GPIO_Init();
- 904              		.loc 1 63 3 is_stmt 1 view .LVU195
- 905 0040 FFF7FEFF 		bl	MX_GPIO_Init
- 906              	.LVL41:
-  64:Core/Src/main.c ****   MX_CAN_Init();
- 907              		.loc 1 64 3 view .LVU196
- 908 0044 FFF7FEFF 		bl	MX_CAN_Init
- 909              	.LVL42:
-  65:Core/Src/main.c ****   MX_TIM2_Init();
- 910              		.loc 1 65 3 view .LVU197
- 911 0048 FFF7FEFF 		bl	MX_TIM2_Init
- 912              	.LVL43:
-  66:Core/Src/main.c ****   MX_USART2_UART_Init();
- 913              		.loc 1 66 3 view .LVU198
- 914 004c FFF7FEFF 		bl	MX_USART2_UART_Init
- 915              	.LVL44:
-  68:Core/Src/main.c ****   snprintf(msg, sizeof(msg), "Entering main loop.\r\n");
- 916              		.loc 1 68 3 view .LVU199
- 917 0050 0DF1040C 		add	ip, sp, #4
- 918 0054 244D     		ldr	r5, .L78+8
- 919 0056 0FCD     		ldmia	r5!, {r0, r1, r2, r3}
- 920 0058 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
- 921 005c 95E80300 		ldm	r5, {r0, r1}
- 922 0060 4CF8040B 		str	r0, [ip], #4
- 923 0064 ACF80010 		strh	r1, [ip]	@ movhi
-  69:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 924              		.loc 1 69 3 view .LVU200
-  69:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 925              		.loc 1 69 46 is_stmt 0 view .LVU201
- 926 0068 01A8     		add	r0, sp, #4
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 27
-
-
- 927 006a FFF7FEFF 		bl	strlen
- 928              	.LVL45:
-  69:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 929              		.loc 1 69 3 discriminator 1 view .LVU202
- 930 006e 4FF0FF33 		mov	r3, #-1
- 931 0072 82B2     		uxth	r2, r0
- 932 0074 01A9     		add	r1, sp, #4
- 933 0076 2046     		mov	r0, r4
- 934 0078 FFF7FEFF 		bl	HAL_UART_Transmit
- 935              	.LVL46:
-  71:Core/Src/main.c ****   if (!HM10_Check_Configuration())
- 936              		.loc 1 71 3 is_stmt 1 view .LVU203
-  71:Core/Src/main.c ****   if (!HM10_Check_Configuration())
- 937              		.loc 1 71 8 is_stmt 0 view .LVU204
- 938 007c FFF7FEFF 		bl	HM10_Check_Configuration
- 939              	.LVL47:
-  71:Core/Src/main.c ****   if (!HM10_Check_Configuration())
- 940              		.loc 1 71 6 discriminator 1 view .LVU205
- 941 0080 88B1     		cbz	r0, .L76
-  77:Core/Src/main.c ****     hm10_configured = 1;
- 942              		.loc 1 77 5 is_stmt 1 view .LVU206
-  77:Core/Src/main.c ****     hm10_configured = 1;
- 943              		.loc 1 77 21 is_stmt 0 view .LVU207
- 944 0082 1A4B     		ldr	r3, .L78+12
- 945 0084 0122     		movs	r2, #1
- 946 0086 1A70     		strb	r2, [r3]
- 947              	.L72:
-  80:Core/Src/main.c ****   while (!hm10_configured)
- 948              		.loc 1 80 10 is_stmt 1 view .LVU208
- 949 0088 184B     		ldr	r3, .L78+12
- 950 008a 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
- 951 008c 73B9     		cbnz	r3, .L77
-  82:Core/Src/main.c ****     HAL_Delay(1000);
- 952              		.loc 1 82 5 view .LVU209
- 953 008e 4FF47A70 		mov	r0, #1000
- 954 0092 FFF7FEFF 		bl	HAL_Delay
- 955              	.LVL48:
-  83:Core/Src/main.c ****     if (HM10_Check_Configuration())
- 956              		.loc 1 83 5 view .LVU210
-  83:Core/Src/main.c ****     if (HM10_Check_Configuration())
- 957              		.loc 1 83 9 is_stmt 0 view .LVU211
- 958 0096 FFF7FEFF 		bl	HM10_Check_Configuration
- 959              	.LVL49:
-  83:Core/Src/main.c ****     if (HM10_Check_Configuration())
- 960              		.loc 1 83 8 discriminator 1 view .LVU212
- 961 009a 0028     		cmp	r0, #0
- 962 009c F4D0     		beq	.L72
-  85:Core/Src/main.c ****       hm10_configured = 1;
- 963              		.loc 1 85 7 is_stmt 1 view .LVU213
-  85:Core/Src/main.c ****       hm10_configured = 1;
- 964              		.loc 1 85 23 is_stmt 0 view .LVU214
- 965 009e 134B     		ldr	r3, .L78+12
- 966 00a0 0122     		movs	r2, #1
- 967 00a2 1A70     		strb	r2, [r3]
- 968 00a4 F0E7     		b	.L72
- 969              	.L76:
-  73:Core/Src/main.c ****     HM10_Configure();
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 28
-
-
- 970              		.loc 1 73 5 is_stmt 1 view .LVU215
- 971 00a6 FFF7FEFF 		bl	HM10_Configure
- 972              	.LVL50:
- 973 00aa EDE7     		b	.L72
- 974              	.L77:
-  89:Core/Src/main.c ****   HAL_TIM_Base_Start_IT(&htim2); // Start TIM2 with interrupt
- 975              		.loc 1 89 3 view .LVU216
- 976 00ac 1048     		ldr	r0, .L78+16
- 977 00ae FFF7FEFF 		bl	HAL_TIM_Base_Start_IT
- 978              	.LVL51:
- 979              	.L74:
-  91:Core/Src/main.c ****   while (1)
- 980              		.loc 1 91 3 view .LVU217
-  93:Core/Src/main.c ****     snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
- 981              		.loc 1 93 5 view .LVU218
- 982 00b2 104B     		ldr	r3, .L78+20
- 983 00b4 1B88     		ldrh	r3, [r3]
- 984 00b6 9BB2     		uxth	r3, r3
- 985 00b8 0F4A     		ldr	r2, .L78+24
- 986 00ba 6421     		movs	r1, #100
- 987 00bc 01A8     		add	r0, sp, #4
- 988 00be FFF7FEFF 		bl	snprintf
- 989              	.LVL52:
-  94:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 990              		.loc 1 94 5 view .LVU219
-  94:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 991              		.loc 1 94 48 is_stmt 0 view .LVU220
- 992 00c2 01A8     		add	r0, sp, #4
- 993 00c4 FFF7FEFF 		bl	strlen
- 994              	.LVL53:
-  94:Core/Src/main.c ****     HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
- 995              		.loc 1 94 5 discriminator 1 view .LVU221
- 996 00c8 4FF0FF33 		mov	r3, #-1
- 997 00cc 82B2     		uxth	r2, r0
- 998 00ce 01A9     		add	r1, sp, #4
- 999 00d0 0448     		ldr	r0, .L78+4
- 1000 00d2 FFF7FEFF 		bl	HAL_UART_Transmit
- 1001              	.LVL54:
-  95:Core/Src/main.c ****     HAL_Delay(1000); // Delay for 1 second
- 1002              		.loc 1 95 5 is_stmt 1 discriminator 1 view .LVU222
- 1003 00d6 4FF47A70 		mov	r0, #1000
- 1004 00da FFF7FEFF 		bl	HAL_Delay
- 1005              	.LVL55:
-  91:Core/Src/main.c ****   while (1)
- 1006              		.loc 1 91 9 view .LVU223
- 1007 00de E8E7     		b	.L74
- 1008              	.L79:
- 1009              		.align	2
- 1010              	.L78:
- 1011 00e0 00000000 		.word	.LC10
- 1012 00e4 00000000 		.word	huart2
- 1013 00e8 28000000 		.word	.LC11
- 1014 00ec 00000000 		.word	hm10_configured
- 1015 00f0 00000000 		.word	htim2
- 1016 00f4 00000000 		.word	engine_rpm
- 1017 00f8 40000000 		.word	.LC12
- 1018              		.cfi_endproc
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 29
-
-
- 1019              	.LFE68:
- 1021              		.section	.rodata.str1.4,"aMS",%progbits,1
- 1022              		.align	2
- 1023              	.LC0:
- 1024 0000 41540D0A 		.ascii	"AT\015\012\000"
- 1024      00
- 1025 0005 000000   		.align	2
- 1026              	.LC1:
- 1027 0008 41542B52 		.ascii	"AT+ROLE0\015\012\000"
- 1027      4F4C4530 
- 1027      0D0A00
- 1028 0013 00       		.align	2
- 1029              	.LC2:
- 1030 0014 41542B4E 		.ascii	"AT+NAMEF103_BT\015\012\000"
- 1030      414D4546 
- 1030      3130335F 
- 1030      42540D0A 
- 1030      00
- 1031 0025 000000   		.align	2
- 1032              	.LC3:
- 1033 0028 41542B42 		.ascii	"AT+BAUD4\015\012\000"
- 1033      41554434 
- 1033      0D0A00
- 1034 0033 00       		.align	2
- 1035              	.LC4:
- 1036 0034 41542B52 		.ascii	"AT+RESET\015\012\000"
- 1036      45534554 
- 1036      0D0A00
- 1037              		.section	.bss.low_freq_counter.0,"aw",%nobits
- 1040              	low_freq_counter.0:
- 1041 0000 00       		.space	1
- 1042              		.section	.bss.middle_freq_counter.1,"aw",%nobits
- 1045              	middle_freq_counter.1:
- 1046 0000 00       		.space	1
- 1047              		.section	.bss.high_freq_counter.2,"aw",%nobits
- 1050              	high_freq_counter.2:
- 1051 0000 00       		.space	1
- 1052              		.global	hm10_configured
- 1053              		.section	.bss.hm10_configured,"aw",%nobits
- 1056              	hm10_configured:
- 1057 0000 00       		.space	1
- 1058              		.global	engine_oil_temp
- 1059              		.section	.bss.engine_oil_temp,"aw",%nobits
- 1062              	engine_oil_temp:
- 1063 0000 00       		.space	1
- 1064              		.global	fuel_level
- 1065              		.section	.bss.fuel_level,"aw",%nobits
- 1068              	fuel_level:
- 1069 0000 00       		.space	1
- 1070              		.global	coolant_temp
- 1071              		.section	.bss.coolant_temp,"aw",%nobits
- 1074              	coolant_temp:
- 1075 0000 00       		.space	1
- 1076              		.global	enter_air_temp
- 1077              		.section	.bss.enter_air_temp,"aw",%nobits
- 1080              	enter_air_temp:
- 1081 0000 00       		.space	1
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 30
-
-
- 1082              		.global	fuel_pressure
- 1083              		.section	.bss.fuel_pressure,"aw",%nobits
- 1086              	fuel_pressure:
- 1087 0000 00       		.space	1
- 1088              		.global	relative_accel_pedal_pos
- 1089              		.section	.bss.relative_accel_pedal_pos,"aw",%nobits
- 1092              	relative_accel_pedal_pos:
- 1093 0000 00       		.space	1
- 1094              		.global	throttle_pos
- 1095              		.section	.bss.throttle_pos,"aw",%nobits
- 1098              	throttle_pos:
- 1099 0000 00       		.space	1
- 1100              		.global	vehicle_speed
- 1101              		.section	.bss.vehicle_speed,"aw",%nobits
- 1104              	vehicle_speed:
- 1105 0000 00       		.space	1
- 1106              		.global	engine_rpm
- 1107              		.section	.bss.engine_rpm,"aw",%nobits
- 1108              		.align	1
- 1111              	engine_rpm:
- 1112 0000 0000     		.space	2
- 1113              		.section	.rodata
- 1114              		.align	2
- 1115              		.set	.LANCHOR0,. + 0
- 1116              	.LC7:
- 1117 0000 00000000 		.word	.LC0
- 1118 0004 08000000 		.word	.LC1
- 1119 0008 14000000 		.word	.LC2
- 1120 000c 28000000 		.word	.LC3
- 1121 0010 34000000 		.word	.LC4
- 1122              		.text
- 1123              	.Letext0:
- 1124              		.file 3 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/arm-none-eabi/include/machine/_defa
- 1125              		.file 4 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
- 1126              		.file 5 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h"
- 1127              		.file 6 "Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h"
- 1128              		.file 7 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/lib/gcc/arm-none-eabi/13.3.1/includ
- 1129              		.file 8 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_def.h"
- 1130              		.file 9 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc.h"
- 1131              		.file 10 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_rcc_ex.h"
- 1132              		.file 11 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_dma.h"
- 1133              		.file 12 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_can.h"
- 1134              		.file 13 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_tim.h"
- 1135              		.file 14 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal_uart.h"
- 1136              		.file 15 "Core/Inc/can.h"
- 1137              		.file 16 "Core/Inc/tim.h"
- 1138              		.file 17 "Core/Inc/usart.h"
- 1139              		.file 18 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/arm-none-eabi/include/string.h"
- 1140              		.file 19 "Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_hal.h"
- 1141              		.file 20 "Core/Inc/gpio.h"
- 1142              		.file 21 "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/arm-none-eabi/include/stdio.h"
- 1143              		.file 22 "<built-in>"
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 31
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 28
 
 
 DEFINED SYMBOLS
                             *ABS*:00000000 main.c
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:19     .rodata.Error_Handler.str1.4:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:23     .text.Error_Handler:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:29     .text.Error_Handler:00000000 Error_Handler
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:86     .text.Error_Handler:00000030 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:92     .text.SystemClock_Config:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:98     .text.SystemClock_Config:00000000 SystemClock_Config
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:191    .text.CAN_Rx_Handler:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:197    .text.CAN_Rx_Handler:00000000 CAN_Rx_Handler
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:234    .text.CAN_Rx_Handler:00000028 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:277    .text.CAN_Rx_Handler:000000d4 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:367    .text.CAN_Rx_Handler:00000130 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1062   .bss.engine_oil_temp:00000000 engine_oil_temp
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1111   .bss.engine_rpm:00000000 engine_rpm
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1104   .bss.vehicle_speed:00000000 vehicle_speed
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1098   .bss.throttle_pos:00000000 throttle_pos
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1092   .bss.relative_accel_pedal_pos:00000000 relative_accel_pedal_pos
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1086   .bss.fuel_pressure:00000000 fuel_pressure
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1080   .bss.enter_air_temp:00000000 enter_air_temp
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1074   .bss.coolant_temp:00000000 coolant_temp
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1068   .bss.fuel_level:00000000 fuel_level
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:380    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:386    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 HAL_CAN_RxFifo0MsgPendingCallback
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:434    .text.CAN_Send_Request:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:440    .text.CAN_Send_Request:00000000 CAN_Send_Request
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:518    .text.CAN_Send_Request:00000058 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:523    .text.TIM2_IRQHandler:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:529    .text.TIM2_IRQHandler:00000000 TIM2_IRQHandler
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:573    .text.TIM2_IRQHandler:0000002e $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:577    .text.TIM2_IRQHandler:00000032 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:662    .text.TIM2_IRQHandler:00000090 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1050   .bss.high_freq_counter.2:00000000 high_freq_counter.2
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1045   .bss.middle_freq_counter.1:00000000 middle_freq_counter.1
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1040   .bss.low_freq_counter.0:00000000 low_freq_counter.0
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:670    .text.HM10_Configure:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:676    .text.HM10_Configure:00000000 HM10_Configure
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:753    .text.HM10_Configure:0000004c $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1056   .bss.hm10_configured:00000000 hm10_configured
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:760    .rodata.HM10_Check_Configuration.str1.4:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:767    .text.HM10_Check_Configuration:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:773    .text.HM10_Check_Configuration:00000000 HM10_Check_Configuration
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:837    .text.HM10_Check_Configuration:00000048 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:844    .rodata.main.str1.4:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:854    .text.main:00000000 $t
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:860    .text.main:00000000 main
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1011   .text.main:000000e0 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1022   .rodata.str1.4:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1041   .bss.low_freq_counter.0:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1046   .bss.middle_freq_counter.1:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1051   .bss.high_freq_counter.2:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1057   .bss.hm10_configured:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1063   .bss.engine_oil_temp:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1069   .bss.fuel_level:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1075   .bss.coolant_temp:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1081   .bss.enter_air_temp:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1087   .bss.fuel_pressure:00000000 $d
-ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s 			page 32
-
-
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1093   .bss.relative_accel_pedal_pos:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1099   .bss.throttle_pos:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1105   .bss.vehicle_speed:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1108   .bss.engine_rpm:00000000 $d
-/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//cctqGjns.s:1114   .rodata:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:19     .rodata.Error_Handler.str1.4:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:23     .text.Error_Handler:00000000 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:29     .text.Error_Handler:00000000 Error_Handler
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:86     .text.Error_Handler:00000030 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:92     .text.SystemClock_Config:00000000 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:98     .text.SystemClock_Config:00000000 SystemClock_Config
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:191    .text.CAN_Rx_Handler:00000000 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:197    .text.CAN_Rx_Handler:00000000 CAN_Rx_Handler
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:234    .text.CAN_Rx_Handler:00000028 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:277    .text.CAN_Rx_Handler:000000d4 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:367    .text.CAN_Rx_Handler:00000130 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:900    .bss.engine_oil_temp:00000000 engine_oil_temp
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:949    .bss.engine_rpm:00000000 engine_rpm
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:942    .bss.vehicle_speed:00000000 vehicle_speed
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:936    .bss.throttle_pos:00000000 throttle_pos
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:930    .bss.relative_accel_pedal_pos:00000000 relative_accel_pedal_pos
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:924    .bss.fuel_pressure:00000000 fuel_pressure
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:918    .bss.enter_air_temp:00000000 enter_air_temp
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:912    .bss.coolant_temp:00000000 coolant_temp
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:906    .bss.fuel_level:00000000 fuel_level
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:380    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:386    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 HAL_CAN_RxFifo0MsgPendingCallback
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:434    .text.CAN_Send_Request:00000000 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:440    .text.CAN_Send_Request:00000000 CAN_Send_Request
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:518    .text.CAN_Send_Request:00000058 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:523    .text.HM10_Configure:00000000 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:529    .text.HM10_Configure:00000000 HM10_Configure
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:606    .text.HM10_Configure:0000004c $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:894    .bss.hm10_configured:00000000 hm10_configured
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:613    .rodata.HM10_Check_Configuration.str1.4:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:620    .text.HM10_Check_Configuration:00000000 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:626    .text.HM10_Check_Configuration:00000000 HM10_Check_Configuration
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:690    .text.HM10_Check_Configuration:00000048 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:697    .rodata.main.str1.4:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:707    .text.main:00000000 $t
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:713    .text.main:00000000 main
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:864    .text.main:000000e0 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:875    .rodata.str1.4:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:895    .bss.hm10_configured:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:901    .bss.engine_oil_temp:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:907    .bss.fuel_level:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:913    .bss.coolant_temp:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:919    .bss.enter_air_temp:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:925    .bss.fuel_pressure:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:931    .bss.relative_accel_pedal_pos:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:937    .bss.throttle_pos:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:943    .bss.vehicle_speed:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:946    .bss.engine_rpm:00000000 $d
+/var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s:952    .rodata:00000000 $d
 
 UNDEFINED SYMBOLS
 strlen
 HAL_UART_Transmit
 huart2
 memset
+ARM GAS  /var/folders/ck/sdpyx9657wsbgzql9p_m0h4r0000gn/T//ccWJldmy.s 			page 29
+
+
 HAL_RCC_OscConfig
 HAL_RCC_ClockConfig
 HAL_CAN_GetRxMessage
 HAL_CAN_AddTxMessage
 hcan
-HAL_TIM_IRQHandler
-htim2
 HAL_Delay
 HAL_UART_Receive
 strstr
@@ -1884,3 +1639,4 @@ MX_TIM2_Init
 MX_USART2_UART_Init
 HAL_TIM_Base_Start_IT
 snprintf
+htim2

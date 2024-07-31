@@ -3,20 +3,12 @@
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
-
+#include "can_ids.h"
 #include <string.h>
 #include <stdio.h>
 
 void SystemClock_Config(void);
-#define CAN_COOLANT_TEMP_ID 0x05
-#define CAN_FUEL_PRESSURE_ID 0x0A
-#define CAN_ENGINE_RPM_ID 0x0C
-#define CAN_VEHICLE_SPEED_ID 0x0D
-#define CAN_ENTER_AIR_TEMP_ID 0x0F
-#define CAN_THROTTLE_POS_ID 0x11
-#define CAN_FUEL_LEVEL_ID 0x2F
-#define CAN_RELATIVE_ACCES_PEDAL_POS_ID 0x5A
-#define CAN_ENGINE_OIL_TEMP_ID 0x5C
+
 /*
 high frequency query(7Hz)
 ENGINE_RPM
@@ -222,52 +214,7 @@ void CAN_Send_Request(uint8_t pid)
   }
 }
 
-void TIM2_IRQHandler(void)
-{
-  static uint8_t high_freq_counter = 0;
-  static uint8_t middle_freq_counter = 0;
-  static uint8_t low_freq_counter = 0;
 
-  HAL_TIM_IRQHandler(&htim2);
-
-  high_freq_counter++;
-  middle_freq_counter++;
-  low_freq_counter++;
-
-  if (high_freq_counter % 1 == 0) // Approximately 7Hz
-  {
-    switch (high_freq_counter % 4)
-    {
-    case 0:
-      CAN_Send_Request(CAN_ENGINE_RPM_ID);
-      break;
-    case 1:
-      CAN_Send_Request(CAN_VEHICLE_SPEED_ID);
-      break;
-    case 2:
-      CAN_Send_Request(CAN_THROTTLE_POS_ID);
-      break;
-    case 3:
-      CAN_Send_Request(CAN_RELATIVE_ACCES_PEDAL_POS_ID);
-      break;
-    }
-  }
-
-  if (middle_freq_counter >= 7) // Approximately 1Hz
-  {
-    middle_freq_counter = 0;
-    CAN_Send_Request(CAN_FUEL_PRESSURE_ID);
-    CAN_Send_Request(CAN_ENTER_AIR_TEMP_ID);
-  }
-
-  if (low_freq_counter >= 35) // Approximately 0.2Hz
-  {
-    low_freq_counter = 0;
-    CAN_Send_Request(CAN_COOLANT_TEMP_ID);
-    CAN_Send_Request(CAN_FUEL_LEVEL_ID);
-    CAN_Send_Request(CAN_ENGINE_OIL_TEMP_ID);
-  }
-}
 
 void HM10_Configure(void)
 {
