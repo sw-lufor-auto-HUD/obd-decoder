@@ -221,30 +221,81 @@ void HM10_Configure(void)
   char *atCommands[] = {
       "AT\r\n",
       "AT+ROLE0\r\n",
-      "AT+NAMEF103_BT\r\n",
-      "AT+BAUD4\r\n",
+      "AT+NAMEF103_BT\r\n", // 确保名称与检查时一致
+      "AT+PASS000000\r\n",
+      "AT+TYPE1\r\n",
+      "AT+BAUD0\r\n", // 波特率设置为 9600
       "AT+RESET\r\n"};
 
-  for (int i = 0; i < 5; i++)
+  char response[100];
+
+  for (int i = 0; i < 7; i++)
   {
+    UART_SendString(atCommands[i]); // 发送命令前打印
     HAL_UART_Transmit(&huart2, (uint8_t *)atCommands[i], strlen(atCommands[i]), HAL_MAX_DELAY);
-    HAL_Delay(1000);
+    HAL_Delay(500); // Reduced delay to 500ms
+
+    // 初始化response缓冲区
+    memset(response, 0, sizeof(response));
+
+    // 检查是否有数据接收
+    if (HAL_UART_Receive(&huart2, (uint8_t *)response, sizeof(response), 1000) == HAL_OK)
+    {
+      UART_SendString(response); // 打印响应，帮助调试
+    }
+    else
+    {
+      UART_SendString("No response or timeout\r\n"); // 添加超时信息
+    }
   }
 
   hm10_configured = 1;
+  UART_SendInt("hm10_configured in HM10_Configure", hm10_configured); // 添加调试信息
 }
 
 uint8_t HM10_Check_Configuration(void)
 {
   char response[100];
   char checkCommand[] = "AT+NAME?\r\n";
+  UART_SendString(checkCommand); // 发送命令前打印
   HAL_UART_Transmit(&huart2, (uint8_t *)checkCommand, strlen(checkCommand), HAL_MAX_DELAY);
-  HAL_UART_Receive(&huart2, (uint8_t *)response, sizeof(response), HAL_MAX_DELAY);
 
-  if (strstr(response, "F103_BT") != NULL)
+  // 初始化response缓冲区
+  memset(response, 0, sizeof(response));
+
+  // 检查是否有数据接收
+  if (HAL_UART_Receive(&huart2, (uint8_t *)response, sizeof(response), 1000) == HAL_OK)
   {
-    return 1;
+    UART_SendString(response); // 打印响应，帮助调试
+
+    if (strstr(response, "F103_BT") != NULL)
+    {
+      return 1;
+    }
+  }
+  else
+  {
+    UART_SendString("No response or timeout in HM10_Check_Configuration\r\n"); // 添加超时信息
   }
 
   return 0;
+}
+
+void UART_SendString(char *str)
+{
+  HAL_UART_Transmit(&huart2, (uint8_t *)str, strlen(str), HAL_MAX_DELAY);
+}
+
+void UART_SendInt(char *message, int value)
+{
+  char buffer[50];
+  sprintf(buffer, "%s: %d\r\n", message, value);
+  UART_SendString(buffer);
+}
+
+void UART_SendHex(char *message, int value)
+{
+  char buffer[50];
+  sprintf(buffer, "%s: 0x%X\r\n", message, value);
+  UART_SendString(buffer);
 }
