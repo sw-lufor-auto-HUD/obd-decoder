@@ -51,10 +51,13 @@ if __name__ == "__main__":
     print("Starting Bluetooth device scan...")
     devices = asyncio.run(scan_bluetooth_devices())
     for device in devices:
-        if device.name and "HMSoft" in device.name:
+        if device.name and "F103_BT" in device.name:
             address = device.address
             print(f"HM-10 device found with address: {address}")
             asyncio.run(connect_and_read(address))
             break
     else:
         print("HM-10 device not found.")
+
+
+#  CBBB02DA-7D00-0B54-B779-0E73CFF832F9

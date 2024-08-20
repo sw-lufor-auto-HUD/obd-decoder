@@ -120,9 +120,7 @@ void Error_Handler(void)
   __disable_irq();
   char msg[] = "Error occurred!\r\n";
   HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-  while (1)
-  {
-  }
+  return;
 }
 
 #ifdef USE_FULL_ASSERT
@@ -214,8 +212,6 @@ void CAN_Send_Request(uint8_t pid)
   }
 }
 
-
-
 void HM10_Configure(void)
 {
   char *atCommands[] = {
@@ -223,7 +219,7 @@ void HM10_Configure(void)
       "AT+ROLE0\r\n",
       "AT+NAMEF103_BT\r\n", // 确保名称与检查时一致
       "AT+PASS000000\r\n",
-      "AT+TYPE1\r\n",
+      "AT+TYPE0\r\n",
       "AT+BAUD0\r\n", // 波特率设置为 9600
       "AT+RESET\r\n"};
 

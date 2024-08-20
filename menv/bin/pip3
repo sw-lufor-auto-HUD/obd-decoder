@@ -1,4 +1,4 @@
-#!/Users/fengyunsai/stm32/2/menv/bin/python3.12
+#!/Users/fengyunsai/stm32/obd-decoder/menv/bin/python3.12
 # -*- coding: utf-8 -*-
 import re
 import sys
