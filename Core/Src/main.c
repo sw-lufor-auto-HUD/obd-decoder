@@ -92,6 +92,8 @@ int main(void)
   MX_TIM1_Init();
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
+
+  console("HM-10 configed: %d\n", hm10_configured);
   /* USER CODE BEGIN 2 */
   if (!HM10_Check_Configuration())
   {
