@@ -1,30 +1,14 @@
 #include "main.h"
 #include "can.h"
-#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 #include "can_ids.h"
-#include <string.h>
-#include <stdio.h>
+#include "obd_pid.h"
+#include "obd_scheduler.h"
 
 void SystemClock_Config(void);
 
-/*
-high frequency query(7Hz)
-ENGINE_RPM
-VEHICLE_SPEED
-THROTTLE_POS
-RELATIVE_ACCES_PEDAL_POS
-middle frequency query(1Hz)
-FUEL_PRESSURE
-ENTER_AIR_TEMP
-low frequency query(0.2Hz)
-COOLANT_TEMP
-FUEL_LEVEL
-ENGINE_OIL_TEMP
-*/
-
-volatile uint16_t engine_rpm = 0;
+volatile uint32_t engine_rpm_quarters = 0;
 volatile uint8_t vehicle_speed = 0;
 volatile uint8_t throttle_pos = 0;
 volatile uint8_t relative_accel_pedal_pos = 0;
@@ -33,57 +17,36 @@ volatile uint8_t enter_air_temp = 0;
 volatile uint8_t coolant_temp = 0;
 volatile uint8_t fuel_level = 0;
 volatile uint8_t engine_oil_temp = 0;
-volatile uint8_t hm10_configured = 0;
 
-void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data);
-void CAN_Send_Request(uint8_t pid);
-void HM10_Configure(void);
-uint8_t HM10_Check_Configuration(void);
+static obd_scheduler_t obd_scheduler;
+
+static uint8_t OBD_SendMode01Request(uint8_t pid);
+static void CAN_ProcessReceivedFrames(void);
+static void OBD_RequestScheduler(void);
+static void OBD_ServiceResponse(
+    const obd_scheduler_response_t *response);
+static void OBD_PublishEngineRpm(uint32_t rpm_quarters);
 
 int main(void)
 {
-  HAL_Init();
-
-  char msg[100];
+  if (HAL_Init() != HAL_OK)
+  {
+    Error_Handler();
+  }
 
   SystemClock_Config();
 
-  snprintf(msg, sizeof(msg), "Starting peripheral initialization.\r\n");
-  HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-
   MX_GPIO_Init();
-  MX_CAN_Init();
-  MX_TIM2_Init();
   MX_USART2_UART_Init();
+  MX_CAN_Init();
   /* USER CODE BEGIN 2 */
-  snprintf(msg, sizeof(msg), "Entering main loop.\r\n");
-  HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-
-  if (!HM10_Check_Configuration())
-  {
-    HM10_Configure();
-  }
-  else
-  {
-    hm10_configured = 1;
-  }
-
-  while (!hm10_configured)
-  {
-    HAL_Delay(1000);
-    if (HM10_Check_Configuration())
-    {
-      hm10_configured = 1;
-    }
-  }
-
-  HAL_TIM_Base_Start_IT(&htim2); // Start TIM2 with interrupt
-
+  obd_scheduler_init(&obd_scheduler, HAL_GetTick());
+  /* USER CODE END 2 */
   while (1)
   {
-    snprintf(msg, sizeof(msg), "Engine RPM: %d\r\n", engine_rpm);
-    HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-    HAL_Delay(1000); // Delay for 1 second
+    CAN_ProcessReceivedFrames();
+    OBD_RequestScheduler();
+    HAL_Delay(1u);
   }
 }
 
@@ -118,9 +81,9 @@ void SystemClock_Config(void)
 void Error_Handler(void)
 {
   __disable_irq();
-  char msg[] = "Error occurred!\r\n";
-  HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
-  return;
+  while (1)
+  {
+  }
 }
 
 #ifdef USE_FULL_ASSERT
@@ -134,164 +97,100 @@ void Error_Handler(void)
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
-  char msg[100];
-  snprintf(msg, sizeof(msg), "Wrong parameters value: file %s on line %d\r\n", file, line);
-  HAL_UART_Transmit(&huart2, (uint8_t *)msg, strlen(msg), HAL_MAX_DELAY);
+  (void)file;
+  (void)line;
+  Error_Handler();
   /* USER CODE END 6 */
 }
 #endif /* USE_FULL_ASSERT */
 
-void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+static uint8_t OBD_SendMode01Request(uint8_t pid)
 {
-  CAN_RxHeaderTypeDef rx_header;
-  uint8_t rx_data[8];
-
-  if (HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &rx_header, rx_data) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  CAN_Rx_Handler(&rx_header, rx_data);
+  return (CAN_Send_Mode01_Request(pid) == HAL_OK) ? 1u : 0u;
 }
 
-void CAN_Rx_Handler(CAN_RxHeaderTypeDef *rx_header, uint8_t *rx_data)
+static void CAN_ProcessReceivedFrames(void)
 {
-  if ((rx_header->StdId & 0xFF8) == 0x7E8) // OBD-II response ID range (0x7E8 to 0x7EF)
+  obd_can_frame_t frame;
+  obd_scheduler_response_t response;
+  obd_scheduler_response_result_t result;
+
+  while (CAN_Receive_Mode01Frame(&frame) == HAL_OK)
   {
-    switch (rx_data[1])
+    result = obd_scheduler_accept_frame(
+        &obd_scheduler, HAL_GetTick(), &frame, &response);
+
+    if (result == OBD_SCHEDULER_RESPONSE_ENGINE_RPM)
     {
-    case CAN_ENGINE_RPM_ID:
-      engine_rpm = ((rx_data[2] << 8) | rx_data[3]) / 4;
-      break;
-    case CAN_VEHICLE_SPEED_ID:
-      vehicle_speed = rx_data[2];
-      break;
-    case CAN_THROTTLE_POS_ID:
-      throttle_pos = rx_data[2];
-      break;
-    case CAN_RELATIVE_ACCES_PEDAL_POS_ID:
-      relative_accel_pedal_pos = rx_data[2];
-      break;
-    case CAN_FUEL_PRESSURE_ID:
-      fuel_pressure = rx_data[2];
-      break;
-    case CAN_ENTER_AIR_TEMP_ID:
-      enter_air_temp = rx_data[2];
-      break;
-    case CAN_COOLANT_TEMP_ID:
-      coolant_temp = rx_data[2];
-      break;
-    case CAN_FUEL_LEVEL_ID:
-      fuel_level = rx_data[2];
-      break;
-    case CAN_ENGINE_OIL_TEMP_ID:
-      engine_oil_temp = rx_data[2];
-      break;
-    default:
-      break;
+      engine_rpm_quarters = response.rpm_quarters;
+      OBD_PublishEngineRpm(response.rpm_quarters);
+    }
+    else if (result == OBD_SCHEDULER_RESPONSE_PID)
+    {
+      OBD_ServiceResponse(&response);
     }
   }
 }
 
-void CAN_Send_Request(uint8_t pid)
+static void OBD_ServiceResponse(
+    const obd_scheduler_response_t *response)
 {
-  CAN_TxHeaderTypeDef tx_header;
-  uint8_t tx_data[8] = {0x02, 0x01, pid, 0x00, 0x00, 0x00, 0x00, 0x00};
-  uint32_t tx_mailbox;
-
-  tx_header.StdId = 0x7DF; // Standard OBD-II request ID
-  tx_header.ExtId = 0x00;
-  tx_header.RTR = CAN_RTR_DATA;
-  tx_header.IDE = CAN_ID_STD;
-  tx_header.DLC = 8;
-  tx_header.TransmitGlobalTime = DISABLE;
-
-  if (HAL_CAN_AddTxMessage(&hcan, &tx_header, tx_data, &tx_mailbox) != HAL_OK)
+  if ((response == NULL) || (response->payload_length < 1u))
   {
-    Error_Handler();
+    return;
+  }
+
+  switch (response->pid)
+  {
+  case CAN_VEHICLE_SPEED_ID:
+    vehicle_speed = response->payload[0];
+    break;
+  case CAN_THROTTLE_POS_ID:
+    throttle_pos = response->payload[0];
+    break;
+  case CAN_RELATIVE_ACCES_PEDAL_POS_ID:
+    relative_accel_pedal_pos = response->payload[0];
+    break;
+  case CAN_FUEL_PRESSURE_ID:
+    fuel_pressure = response->payload[0];
+    break;
+  case CAN_ENTER_AIR_TEMP_ID:
+    enter_air_temp = response->payload[0];
+    break;
+  case CAN_COOLANT_TEMP_ID:
+    coolant_temp = response->payload[0];
+    break;
+  case CAN_FUEL_LEVEL_ID:
+    fuel_level = response->payload[0];
+    break;
+  case CAN_ENGINE_OIL_TEMP_ID:
+    engine_oil_temp = response->payload[0];
+    break;
+  default:
+    break;
   }
 }
 
-void HM10_Configure(void)
+static void OBD_PublishEngineRpm(uint32_t rpm_quarters)
 {
-  char *atCommands[] = {
-      "AT\r\n",
-      "AT+ROLE0\r\n",
-      "AT+NAMEF103_BT\r\n", // 确保名称与检查时一致
-      "AT+PASS000000\r\n",
-      "AT+TYPE0\r\n",
-      "AT+BAUD0\r\n", // 波特率设置为 9600
-      "AT+RESET\r\n"};
+  char message[32];
+  size_t message_length;
 
-  char response[100];
+  message_length = obd_pid_encode_engine_rpm_text(
+      rpm_quarters, message, sizeof(message));
 
-  for (int i = 0; i < 7; i++)
+  if (message_length != 0u)
   {
-    UART_SendString(atCommands[i]); // 发送命令前打印
-    HAL_UART_Transmit(&huart2, (uint8_t *)atCommands[i], strlen(atCommands[i]), HAL_MAX_DELAY);
-    HAL_Delay(500); // Reduced delay to 500ms
-
-    // 初始化response缓冲区
-    memset(response, 0, sizeof(response));
-
-    // 检查是否有数据接收
-    if (HAL_UART_Receive(&huart2, (uint8_t *)response, sizeof(response), 1000) == HAL_OK)
-    {
-      UART_SendString(response); // 打印响应，帮助调试
-    }
-    else
-    {
-      UART_SendString("No response or timeout\r\n"); // 添加超时信息
-    }
+    (void)HAL_UART_Transmit(
+        &huart2, (uint8_t *)message, (uint16_t)message_length, 100u);
   }
-
-  hm10_configured = 1;
-  UART_SendInt("hm10_configured in HM10_Configure", hm10_configured); // 添加调试信息
 }
 
-uint8_t HM10_Check_Configuration(void)
+static void OBD_RequestScheduler(void)
 {
-  char response[100];
-  char checkCommand[] = "AT+NAME?\r\n";
-  UART_SendString(checkCommand); // 发送命令前打印
-  HAL_UART_Transmit(&huart2, (uint8_t *)checkCommand, strlen(checkCommand), HAL_MAX_DELAY);
-
-  // 初始化response缓冲区
-  memset(response, 0, sizeof(response));
-
-  // 检查是否有数据接收
-  if (HAL_UART_Receive(&huart2, (uint8_t *)response, sizeof(response), 1000) == HAL_OK)
-  {
-    UART_SendString(response); // 打印响应，帮助调试
-
-    if (strstr(response, "F103_BT") != NULL)
-    {
-      return 1;
-    }
-  }
-  else
-  {
-    UART_SendString("No response or timeout in HM10_Check_Configuration\r\n"); // 添加超时信息
-  }
-
-  return 0;
-}
-
-void UART_SendString(char *str)
-{
-  HAL_UART_Transmit(&huart2, (uint8_t *)str, strlen(str), HAL_MAX_DELAY);
-}
-
-void UART_SendInt(char *message, int value)
-{
-  char buffer[50];
-  sprintf(buffer, "%s: %d\r\n", message, value);
-  UART_SendString(buffer);
-}
-
-void UART_SendHex(char *message, int value)
-{
-  char buffer[50];
-  sprintf(buffer, "%s: 0x%X\r\n", message, value);
-  UART_SendString(buffer);
+  (void)obd_scheduler_service(
+      &obd_scheduler,
+      HAL_GetTick(),
+      OBD_SendMode01Request,
+      NULL);
 }

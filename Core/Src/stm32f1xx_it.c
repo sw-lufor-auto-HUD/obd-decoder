@@ -1,7 +1,6 @@
 
 #include "main.h"
 #include "stm32f1xx_it.h"
-#include "can_ids.h"
 /* Private includes ----------------------------------------------------------*/
 
 extern TIM_HandleTypeDef htim2;
@@ -143,49 +142,7 @@ void SysTick_Handler(void)
   */
 void TIM2_IRQHandler(void)
 {
-    static uint8_t high_freq_counter = 0;
-    static uint8_t middle_freq_counter = 0;
-    static uint8_t low_freq_counter = 0;
-
-    HAL_TIM_IRQHandler(&htim2);
-
-    high_freq_counter++;
-    middle_freq_counter++;
-    low_freq_counter++;
-
-    if (high_freq_counter % 1 == 0)
-    {
-        switch (high_freq_counter % 4)
-        {
-        case 0:
-            CAN_Send_Request(CAN_ENGINE_RPM_ID);
-            break;
-        case 1:
-            CAN_Send_Request(CAN_VEHICLE_SPEED_ID);
-            break;
-        case 2:
-            CAN_Send_Request(CAN_THROTTLE_POS_ID);
-            break;
-        case 3:
-            CAN_Send_Request(CAN_RELATIVE_ACCES_PEDAL_POS_ID);
-            break;
-        }
-    }
-
-    if (middle_freq_counter >= 7)
-    {
-        middle_freq_counter = 0;
-        CAN_Send_Request(CAN_FUEL_PRESSURE_ID);
-        CAN_Send_Request(CAN_ENTER_AIR_TEMP_ID);
-    }
-
-    if (low_freq_counter >= 35)
-    {
-        low_freq_counter = 0;
-        CAN_Send_Request(CAN_COOLANT_TEMP_ID);
-        CAN_Send_Request(CAN_FUEL_LEVEL_ID);
-        CAN_Send_Request(CAN_ENGINE_OIL_TEMP_ID);
-    }
+  HAL_TIM_IRQHandler(&htim2);
 }
 
 /* USER CODE BEGIN 1 */

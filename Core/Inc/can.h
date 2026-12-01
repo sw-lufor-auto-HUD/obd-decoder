@@ -27,6 +27,7 @@ extern "C" {
 
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "obd_pid.h"
 
 /* USER CODE BEGIN Includes */
 
@@ -41,6 +42,8 @@ extern CAN_HandleTypeDef hcan;
 void MX_CAN_Init(void);
 
 /* USER CODE BEGIN Prototypes */
+HAL_StatusTypeDef CAN_Send_Mode01_Request(uint8_t pid);
+HAL_StatusTypeDef CAN_Receive_Mode01Frame(obd_can_frame_t *frame);
 
 /* USER CODE END Prototypes */
 

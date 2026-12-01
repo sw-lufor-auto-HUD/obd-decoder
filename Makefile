@@ -30,6 +30,8 @@ OPT = -Og
 #######################################
 # Build path
 BUILD_DIR = build
+# Keep new intermediates separate from legacy objects tracked in build/.
+OBJ_DIR = $(BUILD_DIR)/obj
 
 ######################################
 # source
@@ -39,6 +41,8 @@ C_SOURCES =  \
 Core/Src/main.c \
 Core/Src/gpio.c \
 Core/Src/can.c \
+Core/Src/obd_pid.c \
+Core/Src/obd_scheduler.c \
 Core/Src/tim.c \
 Core/Src/usart.c \
 Core/Src/stm32f1xx_it.c \
@@ -160,20 +164,20 @@ all: $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).hex $(BUILD_DIR)/$(TARGET
 # build the application
 #######################################
 # list of objects
-OBJECTS = $(addprefix $(BUILD_DIR)/,$(notdir $(C_SOURCES:.c=.o)))
+OBJECTS = $(addprefix $(OBJ_DIR)/,$(notdir $(C_SOURCES:.c=.o)))
 vpath %.c $(sort $(dir $(C_SOURCES)))
 # list of ASM program objects
-OBJECTS += $(addprefix $(BUILD_DIR)/,$(notdir $(ASM_SOURCES:.s=.o)))
+OBJECTS += $(addprefix $(OBJ_DIR)/,$(notdir $(ASM_SOURCES:.s=.o)))
 vpath %.s $(sort $(dir $(ASM_SOURCES)))
-OBJECTS += $(addprefix $(BUILD_DIR)/,$(notdir $(ASMM_SOURCES:.S=.o)))
+OBJECTS += $(addprefix $(OBJ_DIR)/,$(notdir $(ASMM_SOURCES:.S=.o)))
 vpath %.S $(sort $(dir $(ASMM_SOURCES)))
 
-$(BUILD_DIR)/%.o: %.c Makefile | $(BUILD_DIR) 
-	$(CC) -c $(CFLAGS) -Wa,-a,-ad,-alms=$(BUILD_DIR)/$(notdir $(<:.c=.lst)) $< -o $@
+$(OBJ_DIR)/%.o: %.c Makefile | $(OBJ_DIR)
+	$(CC) -c $(CFLAGS) -Wa,-a,-ad,-alms=$(OBJ_DIR)/$(notdir $(<:.c=.lst)) $< -o $@
 
-$(BUILD_DIR)/%.o: %.s Makefile | $(BUILD_DIR)
+$(OBJ_DIR)/%.o: %.s Makefile | $(OBJ_DIR)
 	$(AS) -c $(CFLAGS) $< -o $@
-$(BUILD_DIR)/%.o: %.S Makefile | $(BUILD_DIR)
+$(OBJ_DIR)/%.o: %.S Makefile | $(OBJ_DIR)
 	$(AS) -c $(CFLAGS) $< -o $@
 
 $(BUILD_DIR)/$(TARGET).elf: $(OBJECTS) Makefile
@@ -186,8 +190,8 @@ $(BUILD_DIR)/%.hex: $(BUILD_DIR)/%.elf | $(BUILD_DIR)
 $(BUILD_DIR)/%.bin: $(BUILD_DIR)/%.elf | $(BUILD_DIR)
 	$(BIN) $< $@	
 	
-$(BUILD_DIR):
-	mkdir $@		
+$(BUILD_DIR) $(OBJ_DIR):
+	mkdir -p $@
 
 #######################################
 # clean up
@@ -198,6 +202,24 @@ clean:
 #######################################
 # dependencies
 #######################################
--include $(wildcard $(BUILD_DIR)/*.d)
+-include $(wildcard $(OBJ_DIR)/*.d)
+
+#######################################
+# host tests
+#######################################
+HOST_CC ?= cc
+HOST_CFLAGS ?= -std=c99 -Wall -Wextra -Werror -pedantic
+TEST_TARGETS = $(BUILD_DIR)/test_obd_pid $(BUILD_DIR)/test_obd_scheduler
+
+.PHONY: test
+test: $(TEST_TARGETS)
+	$(BUILD_DIR)/test_obd_pid
+	$(BUILD_DIR)/test_obd_scheduler
+
+$(BUILD_DIR)/test_obd_pid: Core/Src/obd_pid.c Core/Inc/obd_pid.h Test/test_obd_pid.c | $(BUILD_DIR)
+	$(HOST_CC) $(HOST_CFLAGS) -ICore/Inc Core/Src/obd_pid.c Test/test_obd_pid.c -o $@
+
+$(BUILD_DIR)/test_obd_scheduler: Core/Src/obd_pid.c Core/Src/obd_scheduler.c Core/Inc/obd_pid.h Core/Inc/obd_scheduler.h Core/Inc/can_ids.h Test/test_obd_scheduler.c | $(BUILD_DIR)
+	$(HOST_CC) $(HOST_CFLAGS) -ICore/Inc Core/Src/obd_pid.c Core/Src/obd_scheduler.c Test/test_obd_scheduler.c -o $@
 
 # *** EOF ***
